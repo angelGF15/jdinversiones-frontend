@@ -1,0 +1,824 @@
+<div class="order-detail-page flex flex-col gap-5 w-full">
+  <!-- Breadcrumbs -->
+  <nav aria-label="Ruta de navegación" class="flex items-center gap-2 text-xs font-medium">
+    <a
+      routerLink="/admin/orders/list"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary-300 hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all"
+    >
+      <span class="mat-icon text-base select-none" aria-hidden="true">assignment</span>
+      <span>Órdenes y Cotizaciones</span>
+    </a>
+    <span class="text-slate-300 dark:text-slate-700 select-none" aria-hidden="true">/</span>
+    <span class="text-slate-800 dark:text-slate-200 font-semibold font-mono truncate">
+      {{ order()?.orderNumber || 'Detalle' }}
+    </span>
+  </nav>
+
+  <!-- Estado de carga -->
+  @if (isLoading() && !order()) {
+    <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+      <span class="mat-icon text-3xl text-primary animate-spin select-none" aria-hidden="true">sync</span>
+      <span class="text-sm font-medium">Cargando detalle del documento...</span>
+    </div>
+  }
+
+  <!-- Error de carga -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="p-5 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+    >
+      <div class="flex items-center gap-3 text-sm">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="loadOrder()"
+          class="px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-red-300 dark:border-red-700 cursor-pointer"
+        >
+          Reintentar
+        </button>
+        <a
+          routerLink="/admin/orders/list"
+          class="px-4 py-2 min-h-[40px] inline-flex items-center rounded-xl text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
+        >
+          Volver al listado
+        </a>
+      </div>
+    </div>
+  }
+
+  @if (order(); as o) {
+    <!-- Cabecera Principal y Barra de Acciones -->
+    <header
+      class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-5"
+    >
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+        <div class="space-y-2">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-white">
+              {{ o.orderNumber }}
+            </h1>
+            <span
+              role="status"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
+              [ngClass]="statusVisual().badgeClass"
+            >
+              <span class="mat-icon text-sm select-none" aria-hidden="true">{{ statusVisual().icon }}</span>
+              <span>{{ statusVisual().label }}</span>
+            </span>
+            <span
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+              [ngClass]="originVisual().badgeClass"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">{{ originVisual().icon }}</span>
+              <span>{{ originVisual().label }}</span>
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <span class="font-mono tabular-nums">
+              Creado: {{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+            </span>
+            @if (o.statusUpdatedAt) {
+              <span class="font-mono tabular-nums">
+                Último cambio: {{ o.statusUpdatedAt | date: 'dd/MM/yyyy HH:mm' }}
+                @if (o.statusUpdatedByName) {
+                  por <strong class="text-slate-700 dark:text-slate-200">{{ o.statusUpdatedByName }}</strong>
+                }
+              </span>
+            }
+          </div>
+        </div>
+
+        <!-- Barra de Acciones según estado y permisos -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Descargar PDF si es cotización -->
+          @if (isQuote()) {
+            <button
+              type="button"
+              (click)="onDownloadQuotePdf()"
+              [disabled]="isDownloadingPdf()"
+              data-testid="btn-download-quote-pdf"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+            >
+              @if (isDownloadingPdf()) {
+                <span class="mat-icon text-base animate-spin select-none" aria-hidden="true">sync</span>
+                <span>Descargando PDF...</span>
+              } @else {
+                <span class="mat-icon text-base select-none" aria-hidden="true">picture_as_pdf</span>
+                <span>Descargar PDF</span>
+              }
+            </button>
+          }
+
+          <!-- Confirmar orden (pending + ORDER_EDIT) -->
+          @if (canConfirm()) {
+            <div
+              *hasPermission="'ORDER_EDIT'"
+              [matTooltip]="
+                hasAnyStockIssue()
+                  ? 'No se puede confirmar: uno o más productos presentan stock insuficiente'
+                  : 'Confirmar orden validando stock consolidado'
+              "
+            >
+              <button
+                type="button"
+                (click)="onConfirmOrder()"
+                [disabled]="hasAnyStockIssue() || isUpdatingStatus()"
+                data-testid="btn-confirm-order"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <span class="mat-icon text-base select-none" aria-hidden="true">check_circle</span>
+                <span>Confirmar Orden</span>
+              </button>
+            </div>
+          }
+
+          <!-- Marcar entregada (confirmed + ORDER_EDIT) -->
+          @if (canDeliver()) {
+            <button
+              *hasPermission="'ORDER_EDIT'"
+              type="button"
+              (click)="onMarkDelivered()"
+              [disabled]="isUpdatingStatus()"
+              data-testid="btn-deliver-order"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 cursor-pointer"
+            >
+              <span class="mat-icon text-base select-none" aria-hidden="true">local_shipping</span>
+              <span>Marcar Entregada</span>
+            </button>
+          }
+
+          <!-- Registrar Venta (Despachar) / Convertir en Venta (confirmed o quote + SALES_CREATE) -->
+          @if (canConvertToSale()) {
+            <button
+              *hasPermission="'SALES_CREATE'"
+              type="button"
+              (click)="onConvertToSale()"
+              data-testid="btn-convert-to-sale"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer"
+            >
+              <span class="mat-icon text-base select-none" aria-hidden="true">point_of_sale</span>
+              <span>{{ isQuote() ? 'Convertir en Venta' : 'Registrar Venta (Despachar)' }}</span>
+            </button>
+          }
+
+          <!-- Cancelar orden / cotización (pending o quote + ORDER_EDIT) -->
+          @if (canCancel()) {
+            <button
+              *hasPermission="'ORDER_EDIT'"
+              type="button"
+              (click)="onCancelOrder()"
+              [disabled]="isUpdatingStatus()"
+              data-testid="btn-cancel-order"
+              class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold border border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <span class="mat-icon text-base select-none" aria-hidden="true">cancel</span>
+              <span>{{ isQuote() ? 'Cancelar Cotización' : 'Cancelar Orden' }}</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <!-- Stepper de Estado / Banner de Cotización o Cancelación -->
+      @if (o.statusCode === 'cancelled') {
+        <div
+          role="alert"
+          class="p-4 rounded-xl bg-red-50 dark:bg-red-950/35 border border-red-200 dark:border-red-800/60 text-red-800 dark:text-red-200 space-y-1 text-xs sm:text-sm"
+        >
+          <div class="flex items-center gap-2 font-bold">
+            <span class="mat-icon text-lg text-red-600 dark:text-red-400 select-none" aria-hidden="true">report</span>
+            <span>Documento Cancelado</span>
+          </div>
+          <p>
+            <strong>Motivo:</strong> {{ o.cancellationReason || 'Sin motivo especificado' }}
+          </p>
+        </div>
+      } @else if (isQuote()) {
+        <div
+          class="p-4 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-900 dark:text-violet-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs sm:text-sm"
+        >
+          <div class="flex items-center gap-2.5">
+            <span class="mat-icon text-lg text-violet-600 dark:text-violet-300 select-none" aria-hidden="true">request_quote</span>
+            <span>
+              Cotización comercial emitida sin afectación de inventario.
+            </span>
+          </div>
+          @if (o.validUntil) {
+            <span class="font-mono font-semibold text-violet-800 dark:text-violet-200">
+              Válida hasta: {{ o.validUntil | date: 'dd/MM/yyyy' }}
+            </span>
+          }
+        </div>
+      } @else {
+        <!-- Stepper 3 etapas: Pendiente -> Confirmada -> Entregada -->
+        <ol
+          aria-label="Progreso de la orden"
+          class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800"
+        >
+          @for (
+            step of [
+              { idx: 0, label: 'Pendiente', desc: 'Pedido recibido', icon: 'schedule' },
+              { idx: 1, label: 'Confirmada', desc: 'Stock validado', icon: 'check_circle' },
+              { idx: 2, label: 'Entregada', desc: 'Pedido completado', icon: 'local_shipping' }
+            ];
+            track step.idx
+          ) {
+            @let isDone = stepperIndex() >= step.idx;
+            @let isCurrent = stepperIndex() === step.idx;
+            <li
+              class="flex items-center gap-3 p-3 rounded-xl border transition-colors"
+              [ngClass]="
+                isCurrent
+                  ? 'bg-primary/10 border-primary/30 text-primary-800 dark:text-primary-200'
+                  : isDone
+                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-800 dark:text-emerald-200'
+                    : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200/70 dark:border-slate-800 text-slate-400'
+              "
+            >
+              <span
+                class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                [ngClass]="
+                  isCurrent
+                    ? 'bg-primary text-on-primary'
+                    : isDone
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
+                "
+              >
+                <span class="mat-icon text-base select-none" aria-hidden="true">{{ step.icon }}</span>
+              </span>
+              <div class="min-w-0">
+                <span class="block text-xs font-bold leading-tight">{{ step.label }}</span>
+                <span class="block text-[11px] opacity-80 truncate">{{ step.desc }}</span>
+              </div>
+            </li>
+          }
+        </ol>
+      }
+    </header>
+
+    <!-- Banner de error en acciones (ej. 409 INSUFFICIENT_STOCK) -->
+    @if (actionErrorMessage()) {
+      <div
+        role="alert"
+        aria-live="assertive"
+        class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-300 text-sm"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="mat-icon text-xl text-red-500 select-none flex-shrink-0" aria-hidden="true">error_outline</span>
+          <span class="font-medium">{{ actionErrorMessage() }}</span>
+        </div>
+        <button
+          type="button"
+          (click)="actionErrorMessage.set(null)"
+          aria-label="Cerrar alerta"
+          class="p-1 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 cursor-pointer"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">close</span>
+        </button>
+      </div>
+    }
+
+    <!-- Navegación de Pestañas -->
+    <div
+      role="tablist"
+      aria-label="Secciones del detalle de orden"
+      class="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800"
+    >
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'detail'"
+        (click)="setTab('detail')"
+        data-testid="tab-detail"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer"
+        [ngClass]="
+          activeTab() === 'detail'
+            ? 'border-primary text-primary dark:text-primary-300'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+        "
+      >
+        <span class="mat-icon text-base select-none" aria-hidden="true">receipt_long</span>
+        <span>Detalle del Documento</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'notifications'"
+        (click)="setTab('notifications')"
+        data-testid="tab-notifications"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold border-b-2 transition-colors cursor-pointer"
+        [ngClass]="
+          activeTab() === 'notifications'
+            ? 'border-primary text-primary dark:text-primary-300'
+            : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+        "
+      >
+        <span class="mat-icon text-base select-none" aria-hidden="true">notifications</span>
+        <span>Notificaciones Enviadas</span>
+        <span
+          class="px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums font-bold"
+          [ngClass]="
+            failedNotificationsCount() > 0
+              ? 'bg-red-500/15 text-red-700 dark:text-red-300'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+          "
+        >
+          {{ notifications().length }}
+        </span>
+      </button>
+    </div>
+
+    <!-- ==================== PESTAÑA 1: DETALLE ==================== -->
+    @if (activeTab() === 'detail') {
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Columna Principal (8 cols): Productos + Notas -->
+        <div class="lg:col-span-8 flex flex-col gap-5">
+          <!-- Alerta preventiva de stock para órdenes pendientes -->
+          @if (o.statusCode === 'pending' && hasAnyStockIssue()) {
+            <div
+              role="alert"
+              data-testid="stock-issue-banner"
+              class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs sm:text-sm flex items-start gap-3"
+            >
+              <span class="mat-icon text-xl text-amber-600 dark:text-amber-400 select-none mt-0.5 flex-shrink-0" aria-hidden="true">
+                inventory_2
+              </span>
+              <div>
+                <p class="font-bold">Stock consolidado insuficiente para confirmar esta orden</p>
+                <p class="mt-0.5 opacity-90">
+                  Uno o más productos solicitados exceden el inventario disponible actual o se encuentran inactivos. Ajusta existencias antes de confirmar.
+                </p>
+              </div>
+            </div>
+          }
+
+          <!-- Tabla de Ítems -->
+          <section
+            aria-label="Productos de la orden"
+            class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                Artículos ({{ o.items.length }})
+              </h2>
+              <span class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                {{ o.totalUnits }} unidad(es)
+              </span>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th scope="col" class="py-2.5 px-3 font-semibold">Producto</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-right">Cant.</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-right">Stock Vivo</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-right">Precio Unit.</th>
+                    <th scope="col" class="py-2.5 px-3 font-semibold text-right">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  @for (item of o.items; track item.id) {
+                    <tr
+                      [ngClass]="
+                        item.hasStockIssue
+                          ? 'bg-red-50/40 dark:bg-red-950/15'
+                          : 'bg-white dark:bg-slate-900'
+                      "
+                    >
+                      <td class="py-3 px-3">
+                        <div class="flex items-center gap-3 min-w-[180px]">
+                          @if (item.primaryImageUrl) {
+                            <img
+                              [src]="item.primaryImageUrl"
+                              [alt]="item.productName"
+                              class="w-10 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0"
+                            />
+                          } @else {
+                            <div
+                              class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center flex-shrink-0"
+                            >
+                              <span class="mat-icon text-base select-none" aria-hidden="true">inventory_2</span>
+                            </div>
+                          }
+                          <div class="min-w-0">
+                            <p class="font-semibold text-slate-900 dark:text-white truncate">
+                              {{ item.productName }}
+                            </p>
+                            <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                              {{ item.productSku }}{{ item.brandName ? ' · ' + item.brandName : '' }}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                        {{ item.quantity | number }}
+                      </td>
+                      <td class="py-3 px-3 text-right">
+                        <span
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono font-semibold tabular-nums border"
+                          [ngClass]="
+                            item.hasStockIssue
+                              ? 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20'
+                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                          "
+                        >
+                          @if (item.hasStockIssue) {
+                            <span class="mat-icon text-xs select-none" aria-hidden="true">warning</span>
+                          }
+                          <span>{{ item.stockAvailable | number }}</span>
+                        </span>
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                        L {{ item.unitPrice | number: '1.2-2' }}
+                      </td>
+                      <td class="py-3 px-3 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                        L {{ item.subtotal | number: '1.2-2' }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Resumen Financiero -->
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+              <div class="space-y-1 text-xs text-slate-600 dark:text-slate-300 max-w-sm">
+                <p class="font-semibold text-slate-800 dark:text-slate-200">
+                  Método de pago: {{ o.paymentMethodName }}
+                </p>
+                @if (o.paymentMethodInstructions) {
+                  <p class="text-slate-500 dark:text-slate-400 whitespace-pre-line">
+                    {{ o.paymentMethodInstructions }}
+                  </p>
+                }
+              </div>
+
+              <div class="w-full sm:w-72 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5 text-sm">
+                <div class="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                  <span>Subtotal</span>
+                  <span class="font-mono tabular-nums">L {{ o.subtotal | number: '1.2-2' }}</span>
+                </div>
+                @if (o.shippingCost > 0) {
+                  <div class="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                    <span>Envío</span>
+                    <span class="font-mono tabular-nums">L {{ o.shippingCost | number: '1.2-2' }}</span>
+                  </div>
+                }
+                @if (o.discount > 0) {
+                  <div class="flex items-center justify-between text-amber-600 dark:text-amber-400">
+                    <span>Descuento</span>
+                    <span class="font-mono tabular-nums">- L {{ o.discount | number: '1.2-2' }}</span>
+                  </div>
+                }
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700 text-base font-bold text-slate-900 dark:text-white">
+                  <span>Total ({{ o.currency || 'HNL' }})</span>
+                  <span class="font-mono tabular-nums text-primary dark:text-primary-300">
+                    L {{ o.total | number: '1.2-2' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Notas del cliente (solo lectura) vs Observaciones internas (editable ORDER_EDIT) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Notas del cliente -->
+            <section
+              aria-label="Notas del cliente"
+              class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-2.5"
+            >
+              <div class="flex items-center gap-2">
+                <span class="mat-icon text-lg text-sky-600 dark:text-sky-400 select-none" aria-hidden="true">chat</span>
+                <div>
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                    Notas del cliente
+                  </h2>
+                  <p class="text-[11px] text-slate-400">
+                    Visibles en comprobante y PDF (solo lectura)
+                  </p>
+                </div>
+              </div>
+              <div
+                class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-h-[92px] whitespace-pre-wrap"
+              >
+                {{ o.notes || 'Sin notas registradas por el cliente.' }}
+              </div>
+            </section>
+
+            <!-- Observaciones internas -->
+            <section
+              aria-label="Observaciones internas"
+              class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-800/40 shadow-xs space-y-2.5"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="mat-icon text-lg text-amber-600 dark:text-amber-400 select-none" aria-hidden="true">lock</span>
+                  <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+                      Observaciones internas
+                    </h2>
+                    <p class="text-[11px] text-slate-400">
+                      Solo personal administrativo (nunca visibles al cliente)
+                    </p>
+                  </div>
+                </div>
+                <span class="text-[11px] font-mono text-slate-400">
+                  {{ internalNotesControl.value.length }}/2000
+                </span>
+              </div>
+
+              @if (canEditOrder()) {
+                <textarea
+                  rows="3"
+                  maxlength="2000"
+                  [formControl]="internalNotesControl"
+                  aria-label="Observaciones internas"
+                  placeholder="Agrega notas internas de seguimiento, validación de transferencia o despacho..."
+                  class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-amber-50/30 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary resize-y"
+                ></textarea>
+
+                <div class="flex justify-end">
+                  <button
+                    *hasPermission="'ORDER_EDIT'"
+                    type="button"
+                    (click)="onSaveInternalNotes()"
+                    [disabled]="isSavingNotes() || !hasInternalNotesChanges() || internalNotesControl.invalid"
+                    data-testid="btn-save-internal-notes"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-primary hover:bg-primary-700 text-on-primary transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    @if (isSavingNotes()) {
+                      <span class="mat-icon text-sm animate-spin select-none" aria-hidden="true">sync</span>
+                      <span>Guardando...</span>
+                    } @else {
+                      <span class="mat-icon text-sm select-none" aria-hidden="true">save</span>
+                      <span>Guardar notas internas</span>
+                    }
+                  </button>
+                </div>
+              } @else {
+                <div
+                  class="p-3.5 rounded-xl bg-amber-50/40 dark:bg-slate-800/50 border border-amber-200/60 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-h-[92px] whitespace-pre-wrap"
+                >
+                  {{ o.internalNotes || 'Sin observaciones internas registradas.' }}
+                </div>
+              }
+            </section>
+          </div>
+        </div>
+
+        <!-- Columna Lateral (4 cols): Cliente y Direcciones -->
+        <div class="lg:col-span-4 flex flex-col gap-5">
+          <!-- Tarjeta de Cliente -->
+          <section
+            aria-label="Información del cliente"
+            class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3"
+          >
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                Cliente
+              </h2>
+              @if (o.isGuest) {
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  Invitado
+                </span>
+              }
+            </div>
+
+            <div class="space-y-1.5 text-xs sm:text-sm">
+              @if (o.customerId && canViewCustomer()) {
+                <a
+                  [routerLink]="['/admin/customers', o.customerId]"
+                  class="inline-flex items-center gap-1.5 font-bold text-primary-700 dark:text-primary-300 hover:underline"
+                >
+                  <span>{{ o.customerName }}</span>
+                  <span class="mat-icon text-sm select-none" aria-hidden="true">open_in_new</span>
+                </a>
+              } @else {
+                <p class="font-bold text-slate-900 dark:text-white">{{ o.customerName }}</p>
+              }
+
+              @if (o.customerDocumentNumber) {
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                  {{ o.customerDocumentTypeCode || 'Doc' }}: {{ o.customerDocumentNumber }}
+                </p>
+              }
+
+              @if (o.customerEmail) {
+                <p class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5 break-all">
+                  <span class="mat-icon text-sm text-slate-400 select-none" aria-hidden="true">mail</span>
+                  <span>{{ o.customerEmail }}</span>
+                </p>
+              }
+
+              @if (o.customerPhone) {
+                <p class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5 font-mono">
+                  <span class="mat-icon text-sm text-slate-400 select-none" aria-hidden="true">call</span>
+                  <span>{{ o.customerPhone }}</span>
+                </p>
+              }
+            </div>
+
+            @if (customerWhatsAppUrl(); as waUrl) {
+              <a
+                [href]="waUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2 min-h-[42px] rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
+              >
+                <span class="mat-icon text-base select-none" aria-hidden="true">chat</span>
+                <span>Contactar por WhatsApp</span>
+              </a>
+            }
+          </section>
+
+          <!-- Dirección de Envío -->
+          @if (o.shippingAddress; as ship) {
+            <section
+              aria-label="Dirección de envío"
+              class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-2 text-xs"
+            >
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                <span class="mat-icon text-base text-primary select-none" aria-hidden="true">local_shipping</span>
+                <span>Dirección de Envío</span>
+              </h2>
+              @if (formatAddressPerson(ship)) {
+                <p class="font-semibold text-slate-900 dark:text-white">{{ formatAddressPerson(ship) }}</p>
+              }
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">{{ ship.addressLine }}</p>
+              <p class="text-slate-500 dark:text-slate-400">
+                {{ ship.city }}, {{ ship.department }}, {{ ship.country }}
+                {{ ship.postalCode ? ' · CP ' + ship.postalCode : '' }}
+              </p>
+              @if (ship.phone) {
+                <p class="font-mono text-slate-500 dark:text-slate-400">Tel: {{ ship.phone }}</p>
+              }
+            </section>
+          }
+
+          <!-- Dirección de Facturación -->
+          @if (o.billingAddress; as bill) {
+            <section
+              aria-label="Dirección de facturación"
+              class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-2 text-xs"
+            >
+              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                <span class="mat-icon text-base text-slate-500 select-none" aria-hidden="true">receipt</span>
+                <span>Dirección de Facturación</span>
+              </h2>
+              @if (formatAddressPerson(bill)) {
+                <p class="font-semibold text-slate-900 dark:text-white">{{ formatAddressPerson(bill) }}</p>
+              }
+              <p class="text-slate-600 dark:text-slate-300 leading-relaxed">{{ bill.addressLine }}</p>
+              <p class="text-slate-500 dark:text-slate-400">
+                {{ bill.city }}, {{ bill.department }}, {{ bill.country }}
+                {{ bill.postalCode ? ' · CP ' + bill.postalCode : '' }}
+              </p>
+            </section>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ==================== PESTAÑA 2: NOTIFICACIONES ENVIADAS ==================== -->
+    @if (activeTab() === 'notifications') {
+      <section
+        aria-label="Bitácora de notificaciones enviadas"
+        class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4"
+      >
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+              Notificaciones Enviadas
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Historial de alertas automáticas generadas al registrar el pedido. Las alertas fallidas por correo pueden reintentarse manualmente.
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="loadOrder()"
+            class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+          >
+            <span class="mat-icon text-sm select-none" aria-hidden="true">refresh</span>
+            <span>Actualizar</span>
+          </button>
+        </div>
+
+        @if (notifications().length === 0) {
+          <div class="py-10 text-center text-slate-500 dark:text-slate-400 space-y-2">
+            <span class="mat-icon text-3xl opacity-50 select-none" aria-hidden="true">notifications_none</span>
+            <p class="text-xs sm:text-sm">No se registran notificaciones para este documento.</p>
+          </div>
+        } @else {
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Canal</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Destinatario</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Tipo</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold text-center">Estado</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold">Fecha Envío</th>
+                  <th scope="col" class="py-2.5 px-3 font-semibold text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                @for (notif of notifications(); track notif.id) {
+                  <tr class="bg-white dark:bg-slate-900">
+                    <td class="py-3 px-3">
+                      <span class="inline-flex items-center gap-1.5 font-semibold text-slate-800 dark:text-slate-200">
+                        <span
+                          class="mat-icon text-base select-none"
+                          [ngClass]="
+                            notif.channelCode === 'whatsapp'
+                              ? 'text-emerald-600 dark:text-emerald-400'
+                              : 'text-sky-600 dark:text-sky-400'
+                          "
+                          aria-hidden="true"
+                        >
+                          {{ notif.channelCode === 'whatsapp' ? 'chat' : 'mail' }}
+                        </span>
+                        <span>{{ notif.channelName }}</span>
+                      </span>
+                    </td>
+                    <td class="py-3 px-3 font-mono text-xs text-slate-700 dark:text-slate-300">
+                      {{ notif.recipientContact }}
+                    </td>
+                    <td class="py-3 px-3 text-xs text-slate-600 dark:text-slate-400">
+                      {{ notif.recipientTypeName }}
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                      @if (notif.statusCode === 'sent') {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                          <span class="mat-icon text-xs select-none" aria-hidden="true">check_circle</span>
+                          <span>{{ notif.statusName || 'Enviada' }}</span>
+                        </span>
+                      } @else {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20">
+                          <span class="mat-icon text-xs select-none" aria-hidden="true">error</span>
+                          <span>{{ notif.statusName || 'Fallida' }}</span>
+                        </span>
+                      }
+                    </td>
+                    <td class="py-3 px-3 font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
+                      @if (notif.sentAt) {
+                        {{ notif.sentAt | date: 'dd/MM/yyyy HH:mm' }}
+                      } @else {
+                        <span class="italic">No enviada ({{ notif.createdAt | date: 'dd/MM HH:mm' }})</span>
+                      }
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                      @if (notif.statusCode === 'failed') {
+                        @if (notif.channelCode === 'email') {
+                          <button
+                            *hasPermission="'ORDER_EDIT'"
+                            type="button"
+                            (click)="onRetryNotification(notif)"
+                            [disabled]="retryingNotificationId() === notif.id"
+                            data-testid="btn-retry-email-notification"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-primary hover:bg-primary-700 text-on-primary transition-colors disabled:opacity-50 cursor-pointer"
+                          >
+                            @if (retryingNotificationId() === notif.id) {
+                              <span class="mat-icon text-sm animate-spin select-none" aria-hidden="true">sync</span>
+                              <span>Reintentando...</span>
+                            } @else {
+                              <span class="mat-icon text-sm select-none" aria-hidden="true">refresh</span>
+                              <span>Reintentar envío</span>
+                            }
+                          </button>
+                        } @else if (notif.channelCode === 'whatsapp') {
+                          @if (getNotificationWhatsAppUrl(notif); as waNotifUrl) {
+                            <a
+                              [href]="waNotifUrl"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-testid="btn-whatsapp-notification"
+                              class="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors"
+                            >
+                              <span class="mat-icon text-sm select-none" aria-hidden="true">open_in_new</span>
+                              <span>Abrir WhatsApp</span>
+                            </a>
+                          }
+                        }
+                      } @else {
+                        <span class="text-xs text-slate-400">—</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

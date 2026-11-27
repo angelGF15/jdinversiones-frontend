@@ -1,0 +1,280 @@
+@if (cartService.drawerOpen()) {
+  <div class="fixed inset-0 z-50 flex justify-end">
+    <!-- Backdrop -->
+    <div
+      data-testid="cart-drawer-backdrop"
+      (click)="cartService.closeDrawer()"
+      aria-hidden="true"
+      class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px] transition-opacity motion-reduce:transition-none"
+    ></div>
+
+    <!-- Panel Lateral Derecho -->
+    <aside
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="cart-drawer-title"
+      class="relative z-10 w-full max-w-md h-full flex flex-col bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-l border-slate-200 dark:border-slate-800 shadow-2xl"
+    >
+      <!-- Cabecera -->
+      <div class="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300">
+            <mat-icon class="!text-[20px]" aria-hidden="true">shopping_bag</mat-icon>
+          </span>
+          <div class="min-w-0">
+            <h2 id="cart-drawer-title" class="font-display font-bold text-base sm:text-lg text-slate-950 dark:text-white truncate">
+              Tu carrito
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+              {{ cartService.itemCount() }} {{ cartService.itemCount() === 1 ? 'artículo' : 'artículos' }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="cartService.closeDrawer()"
+          aria-label="Cerrar carrito"
+          class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <!-- Alertas Globales -->
+      @if (cartService.error(); as errorMsg) {
+        <div
+          role="alert"
+          class="mx-4 mt-4 p-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs flex items-start justify-between gap-2"
+        >
+          <div class="flex items-start gap-2">
+            <mat-icon class="!text-[18px] shrink-0 mt-0.5" aria-hidden="true">error_outline</mat-icon>
+            <span>{{ errorMsg }}</span>
+          </div>
+          <button
+            type="button"
+            (click)="cartService.clearError()"
+            aria-label="Cerrar alerta"
+            class="inline-flex items-center justify-center min-w-[28px] min-h-[28px] rounded-lg hover:bg-rose-100 dark:hover:bg-rose-900/60"
+          >
+            <mat-icon class="!text-[16px]" aria-hidden="true">close</mat-icon>
+          </button>
+        </div>
+      }
+
+      @if (cartService.hasStockIssues()) {
+        <div
+          role="status"
+          class="mx-4 mt-4 p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-xs flex items-start gap-2"
+        >
+          <mat-icon class="!text-[18px] shrink-0 mt-0.5" aria-hidden="true">warning_amber</mat-icon>
+          <span>
+            Algunos artículos superan el inventario disponible o fueron retirados. Ajusta tu carrito antes de finalizar.
+          </span>
+        </div>
+      }
+
+      <!-- Cuerpo: Lista de Ítems o Estado Vacío -->
+      <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3">
+        @if (cartService.items().length === 0) {
+          <div class="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-4 py-10 space-y-4">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500">
+              <mat-icon class="!text-[32px]" aria-hidden="true">shopping_cart</mat-icon>
+            </div>
+            <div class="space-y-1">
+              <p class="font-display font-semibold text-base text-slate-900 dark:text-white">
+                Tu carrito está vacío
+              </p>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xs">
+                Agrega dispositivos o accesorios del catálogo para cotizar o completar tu pedido.
+              </p>
+            </div>
+            <a
+              routerLink="/catalogo"
+              (click)="cartService.closeDrawer()"
+              class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon class="!text-[18px]" aria-hidden="true">storefront</mat-icon>
+              <span>Explorar catálogo</span>
+            </a>
+          </div>
+        } @else {
+          @for (item of cartService.items(); track item.itemId) {
+            <article
+              class="p-3.5 rounded-2xl border transition-colors motion-reduce:transition-none"
+              [ngClass]="
+                item.hasStockIssue
+                  ? 'border-amber-300 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20'
+                  : 'border-slate-200/90 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40'
+              "
+            >
+              <div class="flex items-start gap-3">
+                <!-- Miniatura -->
+                <a
+                  [routerLink]="['/productos', item.slug]"
+                  (click)="cartService.closeDrawer()"
+                  class="w-16 h-16 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shrink-0 overflow-hidden flex items-center justify-center p-1"
+                >
+                  @if (item.primaryImageUrl && !failedImageIds()[item.itemId]) {
+                    <img
+                      [src]="item.primaryImageUrl"
+                      [alt]="item.name"
+                      (error)="onImageError(item.itemId)"
+                      class="w-full h-full object-contain"
+                    />
+                  } @else {
+                    <mat-icon class="!text-[24px] text-slate-400 dark:text-slate-600" aria-hidden="true">smartphone</mat-icon>
+                  }
+                </a>
+
+                <!-- Información y Controles -->
+                <div class="flex-1 min-w-0 space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      @if (item.brandName) {
+                        <p class="text-[10px] font-semibold uppercase tracking-wider text-primary dark:text-primary-300 truncate">
+                          {{ item.brandName }}
+                        </p>
+                      }
+                      <a
+                        [routerLink]="['/productos', item.slug]"
+                        (click)="cartService.closeDrawer()"
+                        class="block font-display font-semibold text-sm text-slate-950 dark:text-white hover:text-primary dark:hover:text-primary-300 truncate"
+                      >
+                        {{ item.name }}
+                      </a>
+                    </div>
+
+                    <button
+                      type="button"
+                      (click)="removeItem(item)"
+                      [disabled]="isUpdatingItem(item.productId)"
+                      [attr.aria-label]="'Eliminar ' + item.name + ' del carrito'"
+                      class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -mt-2 -mr-2 rounded-xl text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <mat-icon class="!text-[19px]" aria-hidden="true">delete_outline</mat-icon>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span>{{ formatPrice(item.currentPrice) }} c/u</span>
+                    <span class="font-display font-bold text-sm text-slate-950 dark:text-white">
+                      {{ formatPrice(item.lineSubtotal) }}
+                    </span>
+                  </div>
+
+                  @if (item.hasStockIssue) {
+                    <p class="text-[11px] font-medium text-amber-700 dark:text-amber-300 flex items-center gap-1" role="status">
+                      <mat-icon class="!text-[14px] shrink-0" aria-hidden="true">info</mat-icon>
+                      <span>{{ stockIssueText(item) }}</span>
+                    </p>
+                  }
+
+                  <!-- Stepper Cantidad -->
+                  <div class="flex items-center justify-between pt-1">
+                    <div
+                      class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden"
+                      role="group"
+                      [attr.aria-label]="'Cantidad de ' + item.name"
+                    >
+                      <button
+                        type="button"
+                        (click)="decrementItem(item)"
+                        [disabled]="!canDecrement(item)"
+                        [attr.aria-label]="'Disminuir cantidad de ' + item.name"
+                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                      >
+                        <mat-icon class="!text-[18px]" aria-hidden="true">remove</mat-icon>
+                      </button>
+
+                      <span
+                        class="inline-flex items-center justify-center min-w-[36px] px-1.5 font-display font-bold text-sm tabular-nums text-slate-950 dark:text-white"
+                        aria-live="polite"
+                      >
+                        {{ item.quantity }}
+                      </span>
+
+                      <button
+                        type="button"
+                        (click)="incrementItem(item)"
+                        [disabled]="!canIncrement(item)"
+                        [attr.aria-label]="'Aumentar cantidad de ' + item.name"
+                        class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+                      >
+                        <mat-icon class="!text-[18px]" aria-hidden="true">add</mat-icon>
+                      </button>
+                    </div>
+
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                      Stock: {{ item.stockAvailable }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+        }
+      </div>
+
+      <!-- Pie del Drawer -->
+      @if (cartService.items().length > 0) {
+        <div class="p-5 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-3">
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="text-sm font-medium text-slate-600 dark:text-slate-400">Subtotal estimado</span>
+            <span class="font-display font-bold text-xl tabular-nums text-slate-950 dark:text-white">
+              {{ formattedSubtotal() }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a
+              routerLink="/carrito"
+              (click)="cartService.closeDrawer()"
+              class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span>Ver carrito</span>
+            </a>
+
+            @if (canProceedToCheckout()) {
+              <a
+                routerLink="/checkout"
+                (click)="cartService.closeDrawer()"
+                data-testid="drawer-checkout-cta"
+                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold shadow-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <span>Finalizar pedido</span>
+                <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+              </a>
+            } @else {
+              <button
+                type="button"
+                disabled
+                data-testid="drawer-checkout-cta"
+                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-primary text-on-primary text-sm font-semibold opacity-50 cursor-not-allowed"
+              >
+                <span>Finalizar pedido</span>
+                <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+              </button>
+            }
+          </div>
+
+          @if (whatsappCartUrl(); as waHref) {
+            <a
+              [href]="waHref"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/50 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                />
+              </svg>
+              <span>Consultar pedido por WhatsApp</span>
+            </a>
+          }
+        </div>
+      }
+    </aside>
+  </div>
+}

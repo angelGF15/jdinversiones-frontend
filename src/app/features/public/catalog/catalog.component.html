@@ -1,0 +1,546 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+  <!-- Breadcrumbs -->
+  <nav aria-label="Ruta de navegación" class="mb-4">
+    <ol class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <li>
+        <a
+          routerLink="/"
+          class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+        >
+          Inicio
+        </a>
+      </li>
+      <li aria-hidden="true">/</li>
+      @if (activeCategoryObj(); as activeCat) {
+        <li>
+          <a
+            routerLink="/catalogo"
+            class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            Catálogo
+          </a>
+        </li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="font-medium text-slate-900 dark:text-slate-100">
+          {{ activeCat.name }}
+        </li>
+      } @else {
+        <li aria-current="page" class="font-medium text-slate-900 dark:text-slate-100">
+          Catálogo
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <!-- Cabecera de Página -->
+  <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-slate-200/80 dark:border-slate-800/80">
+    <div>
+      <h1 class="font-display font-bold text-2xl sm:text-4xl tracking-tight text-slate-950 dark:text-white">
+        {{ pageHeading() }}
+      </h1>
+      <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 tabular-nums" aria-live="polite">
+        @if (loading()) {
+          Actualizando catálogo...
+        } @else {
+          {{ meta().total }} {{ meta().total === 1 ? 'producto' : 'productos' }}
+          @if (meta().totalPages > 1) {
+            · Página {{ meta().page }} de {{ meta().totalPages }}
+          }
+        }
+      </p>
+    </div>
+
+    <!-- Barra superior: Búsqueda + Ordenamiento + Botón Móvil Filtros -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+      <!-- Búsqueda con debounce 300ms -->
+      <form
+        (ngSubmit)="onSearchSubmit()"
+        role="search"
+        aria-label="Buscar dentro del catálogo"
+        class="relative flex-1 sm:w-64 lg:w-72"
+      >
+        <mat-icon
+          class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 !text-[20px] text-slate-400 dark:text-slate-500"
+          aria-hidden="true"
+        >
+          search
+        </mat-icon>
+        <input
+          type="search"
+          name="catalogSearch"
+          [ngModel]="searchInput()"
+          (ngModelChange)="onSearchModelChange($event)"
+          placeholder="Buscar por nombre, marca o SKU..."
+          aria-label="Buscar productos en el catálogo"
+          class="w-full h-11 pl-10 pr-11 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors motion-reduce:transition-none"
+        />
+        @if (searchInput()) {
+          <button
+            type="button"
+            (click)="clearSearch()"
+            aria-label="Limpiar búsqueda"
+            class="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <mat-icon class="!text-[18px]" aria-hidden="true">close</mat-icon>
+          </button>
+        }
+      </form>
+
+      <div class="flex items-center gap-2.5">
+        <!-- Botón Móvil Filtros -->
+        <button
+          type="button"
+          (click)="openMobileFilters()"
+          aria-label="Abrir filtros"
+          [attr.aria-expanded]="mobileFiltersOpen()"
+          aria-controls="catalog-mobile-filters-drawer"
+          class="lg:hidden inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 text-sm font-medium hover:border-primary/50 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[18px]" aria-hidden="true">tune</mat-icon>
+          <span>Filtros</span>
+          @if (activeFiltersCount() > 0) {
+            <span
+              class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-bold tabular-nums"
+            >
+              {{ activeFiltersCount() }}
+            </span>
+          }
+        </button>
+
+        <!-- Selector de Ordenamiento -->
+        <div class="relative flex-1 sm:flex-none">
+          <label for="catalog-sort" class="sr-only">Ordenar productos</label>
+          <select
+            id="catalog-sort"
+            name="catalogSort"
+            [ngModel]="filters().sort"
+            (ngModelChange)="onSortChange($event)"
+            class="w-full sm:w-auto h-11 pl-3.5 pr-9 rounded-xl text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors motion-reduce:transition-none cursor-pointer"
+          >
+            @for (option of sortOptions; track option.value) {
+              <option [value]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Chips Removibles de Filtros Activos -->
+  @if (activeChips().length > 0) {
+    <div
+      aria-label="Filtros activos"
+      class="flex flex-wrap items-center gap-2 pt-4"
+    >
+      @for (chip of activeChips(); track chip.key) {
+        <button
+          type="button"
+          (click)="removeChip(chip)"
+          [attr.aria-label]="'Quitar filtro ' + chip.label"
+          class="inline-flex items-center gap-1.5 min-h-[36px] pl-3 pr-2 rounded-full text-xs font-medium bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 border border-primary/20 hover:bg-primary/20 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span>{{ chip.label }}</span>
+          <mat-icon class="!text-[16px]" aria-hidden="true">close</mat-icon>
+        </button>
+      }
+
+      <button
+        type="button"
+        (click)="resetAllFilters()"
+        class="inline-flex items-center min-h-[36px] px-3 rounded-full text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        Limpiar todo
+      </button>
+    </div>
+  }
+
+  <!-- Cuerpo Principal: Sidebar Sticky Desktop + Grid de Productos -->
+  <div class="mt-6 lg:mt-8 flex items-start gap-8">
+    <!-- Sidebar Sticky Desktop -->
+    <aside
+      aria-label="Filtros del catálogo"
+      class="hidden lg:block w-64 shrink-0 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1"
+    >
+      <div class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="font-display font-semibold text-sm uppercase tracking-wider text-slate-900 dark:text-slate-100">
+            Filtros
+          </h2>
+          @if (activeFiltersCount() > 0) {
+            <button
+              type="button"
+              (click)="resetAllFilters()"
+              class="text-xs font-semibold text-primary dark:text-primary-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+            >
+              Limpiar
+            </button>
+          }
+        </div>
+
+        <ng-container *ngTemplateOutlet="filtersPanelTemplate; context: { $implicit: 'desktop' }" />
+      </div>
+    </aside>
+
+    <!-- Columna de Resultados -->
+    <section class="flex-1 min-w-0" aria-label="Listado de productos">
+      @if (error(); as errMsg) {
+        <!-- Estado de error -->
+        <div
+          role="alert"
+          class="rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        >
+          <div class="flex items-start gap-3">
+            <mat-icon class="!text-[24px] text-rose-600 dark:text-rose-400 mt-0.5" aria-hidden="true">error_outline</mat-icon>
+            <div>
+              <h2 class="font-display font-semibold text-base text-slate-900 dark:text-white">
+                Error al cargar productos
+              </h2>
+              <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">{{ errMsg }}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="retry()"
+            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <mat-icon class="!text-[18px]" aria-hidden="true">refresh</mat-icon>
+            <span>Reintentar</span>
+          </button>
+        </div>
+      } @else if (loading()) {
+        <!-- Skeletons Shimmer -->
+        <div
+          class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5"
+          aria-label="Cargando productos"
+          aria-busy="true"
+        >
+          @for (skeleton of [1, 2, 3, 4, 5, 6]; track skeleton) {
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div class="aspect-[4/3] skeleton-shimmer-light dark:skeleton-shimmer"></div>
+              <div class="p-4 space-y-3">
+                <div class="flex justify-between">
+                  <div class="h-3 w-16 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                  <div class="h-3 w-20 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                </div>
+                <div class="h-5 w-4/5 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <div class="h-6 w-24 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                  <div class="h-6 w-20 rounded-full skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (items().length === 0) {
+        <!-- Estado Vacío Accionable -->
+        <div
+          class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-14 text-center space-y-4"
+        >
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+            <mat-icon class="!text-[30px]" aria-hidden="true">search_off</mat-icon>
+          </div>
+          <div class="space-y-1.5 max-w-md mx-auto">
+            <h2 class="font-display font-bold text-xl text-slate-900 dark:text-white">
+              No encontramos productos con esos filtros
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+              Prueba ajustando el término de búsqueda, seleccionando otra categoría o ampliando el rango de precios.
+            </p>
+          </div>
+          <div class="pt-2">
+            <button
+              type="button"
+              (click)="resetAllFilters()"
+              class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon class="!text-[18px]" aria-hidden="true">restart_alt</mat-icon>
+              <span>Restablecer filtros</span>
+            </button>
+          </div>
+        </div>
+      } @else {
+        <!-- Grid Responsive de Productos -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+          @for (product of items(); track product.id) {
+            <app-product-card
+              [product]="product"
+              [currencySymbol]="currency().symbol"
+              variant="standard"
+            />
+          }
+        </div>
+
+        <!-- Paginación Accesible -->
+        @if (meta().totalPages > 1) {
+          <nav
+            aria-label="Paginación del catálogo"
+            class="mt-10 flex flex-wrap items-center justify-center gap-1.5"
+          >
+            <button
+              type="button"
+              [disabled]="meta().page <= 1"
+              (click)="goToPage(meta().page - 1)"
+              aria-label="Página anterior"
+              class="inline-flex items-center justify-center gap-1 min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 disabled:opacity-40 disabled:pointer-events-none transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon class="!text-[18px]" aria-hidden="true">chevron_left</mat-icon>
+              <span>Anterior</span>
+            </button>
+
+            @for (entry of visiblePages(); track $index) {
+              @if (entry === 'ellipsis') {
+                <span class="inline-flex items-center justify-center w-9 h-11 text-slate-400" aria-hidden="true">
+                  …
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  (click)="goToPage(entry)"
+                  [attr.aria-current]="entry === meta().page ? 'page' : null"
+                  [attr.aria-label]="'Ir a la página ' + entry"
+                  [ngClass]="
+                    entry === meta().page
+                      ? 'bg-primary text-on-primary border-primary font-semibold'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300'
+                  "
+                  class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] px-3 rounded-xl border text-sm tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {{ entry }}
+                </button>
+              }
+            }
+
+            <button
+              type="button"
+              [disabled]="meta().page >= meta().totalPages"
+              (click)="goToPage(meta().page + 1)"
+              aria-label="Página siguiente"
+              class="inline-flex items-center justify-center gap-1 min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 disabled:opacity-40 disabled:pointer-events-none transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span>Siguiente</span>
+              <mat-icon class="!text-[18px]" aria-hidden="true">chevron_right</mat-icon>
+            </button>
+          </nav>
+        }
+      }
+    </section>
+  </div>
+</div>
+
+<!-- ====================================================================== -->
+<!-- TEMPLATE REUTILIZABLE DE FILTROS (DESKTOP SIDEBAR & MOBILE DRAWER)     -->
+<!-- ====================================================================== -->
+<ng-template #filtersPanelTemplate let-idPrefix>
+  <!-- 1. Disponibilidad -->
+  <div class="pb-5 border-b border-slate-100 dark:border-slate-800">
+    <label
+      class="flex items-center justify-between gap-3 min-h-[44px] cursor-pointer select-none"
+    >
+      <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
+        Solo disponibles
+      </span>
+      <input
+        type="checkbox"
+        [checked]="filters().inStockOnly"
+        (change)="toggleInStockOnly($any($event.target).checked)"
+        class="w-5 h-5 rounded border-slate-300 dark:border-slate-700 text-primary focus:ring-2 focus:ring-primary cursor-pointer"
+      />
+    </label>
+  </div>
+
+  <!-- 2. Categorías Activas -->
+  <div class="pb-5 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+    <h3 class="font-display text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      Categorías
+    </h3>
+    <ul class="space-y-1">
+      <li>
+        <button
+          type="button"
+          (click)="selectCategory('')"
+          [attr.aria-pressed]="!filters().category"
+          [ngClass]="
+            !filters().category
+              ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 font-semibold'
+              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          "
+          class="w-full flex items-center justify-between gap-2 min-h-[44px] px-3 rounded-xl text-left text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span>Todas las categorías</span>
+        </button>
+      </li>
+      @for (cat of categories(); track cat.id) {
+        <li>
+          <button
+            type="button"
+            (click)="selectCategory(cat.slug)"
+            [attr.aria-pressed]="filters().category === cat.slug"
+            [ngClass]="
+              filters().category === cat.slug
+                ? 'bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 font-semibold'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            "
+            class="w-full flex items-center justify-between gap-2 min-h-[44px] px-3 rounded-xl text-left text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="truncate">{{ cat.name }}</span>
+            <span class="text-xs tabular-nums opacity-75 shrink-0">{{ cat.activeProductsCount }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
+
+  <!-- 3. Marcas Activas (Multi-select) -->
+  @if (brands().length > 0) {
+    <div class="pb-5 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+      <h3 class="font-display text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Marcas
+      </h3>
+      <div class="space-y-1 max-h-56 overflow-y-auto pr-1">
+        @for (brand of brands(); track brand.id) {
+          <label
+            class="flex items-center justify-between gap-2.5 min-h-[44px] px-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/70 cursor-pointer select-none transition-colors"
+          >
+            <span class="flex items-center gap-2.5 min-w-0">
+              <input
+                type="checkbox"
+                [checked]="isBrandSelected(brand.slug)"
+                (change)="toggleBrand(brand.slug)"
+                class="w-4 h-4 rounded border-slate-300 dark:border-slate-700 text-primary focus:ring-2 focus:ring-primary cursor-pointer"
+              />
+              <span class="text-sm text-slate-700 dark:text-slate-200 truncate">
+                {{ brand.name }}
+              </span>
+            </span>
+            <span class="text-xs tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+              {{ brand.activeProductsCount }}
+            </span>
+          </label>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- 4. Rango de Precio -->
+  <div class="space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="font-display text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Rango de precio ({{ currency().symbol }})
+      </h3>
+    </div>
+
+    @if (catalogPriceRangeLabel(); as rangeLabel) {
+      <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+        Catálogo: {{ rangeLabel }}
+      </p>
+    }
+
+    <form (ngSubmit)="applyPriceRange()" class="space-y-2.5">
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label [attr.for]="'filter-min-price-' + idPrefix" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Mínimo
+          </label>
+          <input
+            [id]="'filter-min-price-' + idPrefix"
+            type="number"
+            min="0"
+            step="any"
+            name="minPrice"
+            [ngModel]="minPriceInput()"
+            (ngModelChange)="minPriceInput.set($event)"
+            [placeholder]="meta().minCatalogPrice !== null ? meta().minCatalogPrice : '0'"
+            class="w-full h-11 px-3 rounded-xl text-sm tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+        <div>
+          <label [attr.for]="'filter-max-price-' + idPrefix" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
+            Máximo
+          </label>
+          <input
+            [id]="'filter-max-price-' + idPrefix"
+            type="number"
+            min="0"
+            step="any"
+            name="maxPrice"
+            [ngModel]="maxPriceInput()"
+            (ngModelChange)="maxPriceInput.set($event)"
+            [placeholder]="meta().maxCatalogPrice !== null ? meta().maxCatalogPrice : 'Max'"
+            class="w-full h-11 px-3 rounded-xl text-sm tabular-nums bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+      </div>
+
+      @if (priceRangeError(); as priceErr) {
+        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">{{ priceErr }}</p>
+      }
+
+      <button
+        type="submit"
+        class="w-full inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-primary dark:hover:bg-primary text-white hover:text-on-primary text-xs font-semibold uppercase tracking-wider transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        Aplicar precio
+      </button>
+    </form>
+  </div>
+</ng-template>
+
+<!-- ====================================================================== -->
+<!-- DRAWER LATERAL MÓVIL ACCESIBLE                                         -->
+<!-- ====================================================================== -->
+@if (mobileFiltersOpen()) {
+  <div
+    id="catalog-mobile-filters-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Filtros del catálogo"
+    class="fixed inset-0 z-50 lg:hidden flex"
+  >
+    <!-- Backdrop -->
+    <div
+      (click)="closeMobileFilters()"
+      class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Panel Lateral -->
+    <div
+      class="relative z-10 ml-auto w-full max-w-sm h-full bg-white dark:bg-slate-900 shadow-2xl flex flex-col border-l border-slate-200 dark:border-slate-800"
+    >
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+        <h2 class="font-display font-bold text-lg text-slate-900 dark:text-white">
+          Filtros
+        </h2>
+        <button
+          type="button"
+          (click)="closeMobileFilters()"
+          aria-label="Cerrar filtros"
+          class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon aria-hidden="true">close</mat-icon>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+        <ng-container *ngTemplateOutlet="filtersPanelTemplate; context: { $implicit: 'mobile' }" />
+      </div>
+
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2.5 bg-slate-50 dark:bg-slate-950/60">
+        <button
+          type="button"
+          (click)="resetAllFilters()"
+          class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Limpiar
+        </button>
+        <button
+          type="button"
+          (click)="closeMobileFilters()"
+          class="flex-1 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Ver {{ meta().total }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

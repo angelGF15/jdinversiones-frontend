@@ -110,6 +110,37 @@ describe('refreshTokenInterceptor', () => {
     expect(errorResponse?.status).toBe(401);
   });
 
+  it('no debe refrescar ni redirigir a /login ante 401 en endpoints /public/* o /config/public', () => {
+    tokenStore.setTokens({
+      accessToken: 'valid-access-token',
+      refreshToken: 'valid-refresh-token',
+    });
+
+    let publicError: HttpErrorResponse | undefined;
+    http.get(`${apiUrl}/public/products`).subscribe({
+      next: () => fail('debió fallar'),
+      error: (err) => (publicError = err),
+    });
+
+    const publicReq = httpMock.expectOne(`${apiUrl}/public/products`);
+    publicReq.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    let configError: HttpErrorResponse | undefined;
+    http.get(`${apiUrl}/config/public`).subscribe({
+      next: () => fail('debió fallar'),
+      error: (err) => (configError = err),
+    });
+
+    const configReq = httpMock.expectOne(`${apiUrl}/config/public`);
+    configReq.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+    expect(publicError?.status).toBe(401);
+    expect(configError?.status).toBe(401);
+    httpMock.expectNone(`${apiUrl}/auth/refresh`);
+    expect(routerSpy.navigate).not.toHaveBeenCalled();
+    expect(tokenStore.hasTokens()).toBeTrue();
+  });
+
   it('ante 401 en endpoint protegido, debe ejecutar refresh y reintentar con nuevo token', () => {
     tokenStore.setTokens({
       accessToken: 'old-expired-token',

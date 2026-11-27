@@ -1,0 +1,330 @@
+<div class="sales-history-container flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Historial de Ventas
+        </h1>
+        <span
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums"
+        >
+          {{ total() }}
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Consulta ventas registradas, trazabilidad por lote PEPS, edición no monetaria y anulaciones con reversión en Kardex.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Menú Exportar (SALES_EXPORT) -->
+      <div *hasPermission="'SALES_EXPORT'" class="relative flex items-center">
+        <button
+          type="button"
+          [matMenuTriggerFor]="exportMenu"
+          [disabled]="isExporting()"
+          aria-label="Exportar historial de ventas"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-medium text-sm shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+        >
+          @if (isExporting()) {
+            <span class="mat-icon text-lg text-primary animate-spin select-none" aria-hidden="true">sync</span>
+            <span>Exportando {{ exportingFormat() === 'csv' ? 'CSV' : 'Excel' }}...</span>
+          } @else {
+            <span class="mat-icon text-lg text-emerald-600 dark:text-emerald-400 select-none" aria-hidden="true">
+              download
+            </span>
+            <span>Exportar</span>
+            <span class="mat-icon text-base text-slate-400 select-none" aria-hidden="true">expand_more</span>
+          }
+        </button>
+
+        <mat-menu #exportMenu="matMenu" class="rounded-xl">
+          <button
+            mat-menu-item
+            type="button"
+            (click)="onExport('xlsx')"
+            [disabled]="isExporting()"
+            class="flex items-center gap-2.5 text-sm"
+          >
+            <span class="mat-icon text-lg text-emerald-600 dark:text-emerald-400 select-none" aria-hidden="true">
+              table_view
+            </span>
+            <div class="flex flex-col text-left leading-tight py-0.5">
+              <span class="font-semibold text-slate-800 dark:text-slate-100">Exportar a Excel (.xlsx)</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Listado filtrado completo</span>
+            </div>
+          </button>
+
+          <button
+            mat-menu-item
+            type="button"
+            (click)="onExport('csv')"
+            [disabled]="isExporting()"
+            class="flex items-center gap-2.5 text-sm"
+          >
+            <span class="mat-icon text-lg text-primary dark:text-primary-300 select-none" aria-hidden="true">
+              description
+            </span>
+            <div class="flex flex-col text-left leading-tight py-0.5">
+              <span class="font-semibold text-slate-800 dark:text-slate-100">Exportar a CSV (.csv)</span>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">Texto plano separado por comas</span>
+            </div>
+          </button>
+        </mat-menu>
+      </div>
+
+      <!-- Nueva Venta (SALES_CREATE) -->
+      <div *hasPermission="'SALES_CREATE'" class="flex items-center">
+        <a
+          routerLink="/admin/sales/register"
+          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-semibold text-sm shadow-sm hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900"
+        >
+          <span class="mat-icon text-lg select-none" aria-hidden="true">add_circle</span>
+          <span>Registrar Venta</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tarjetas KPI rápidas -->
+  <section aria-label="Resumen de ventas en página" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">check_circle</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Registradas (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ registeredPageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">cancel</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Anuladas (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ voidedPageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">attach_money</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Vigente (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          L {{ registeredPageTotal() | number: '1.2-2' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Filtros y Barra de Fechas -->
+  <section
+    aria-label="Filtros del historial de ventas"
+    class="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por folio (VTA-...) u observaciones...'"
+      [selects]="selectFilters()"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+
+    <app-date-range-bar
+      [dateFrom]="dateFrom()"
+      [dateTo]="dateTo()"
+      (rangeChange)="onDateRangeChange($event)"
+    />
+  </section>
+
+  <!-- Tabla de Ventas -->
+  <section class="flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de historial de ventas">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron ventas"
+      emptyDescription="No hay ventas que coincidan con los filtros o el rango de fechas seleccionado."
+      emptyIcon="receipt_long"
+      ariaLabel="Tabla de historial de ventas"
+      (rowClick)="onOpenDetail($event)"
+    >
+      <!-- Folio y Fecha -->
+      <ng-template [dataTableColumn]="'saleNumber'" let-sale>
+        <div class="flex flex-col py-0.5 gap-0.5 min-w-0">
+          <span class="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+            {{ sale.saleNumber }}
+          </span>
+          <span class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+            {{ sale.saleDate | date: 'dd/MM/yyyy HH:mm' }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Canal con Icono y Color -->
+      <ng-template [dataTableColumn]="'channelCode'" let-sale>
+        @let visual = getChannelVisual(sale.channelCode);
+        <span
+          class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap"
+          [ngClass]="visual.badgeClass"
+        >
+          <span class="mat-icon text-xs select-none" aria-hidden="true">{{ visual.icon }}</span>
+          <span>{{ sale.channelName }}</span>
+        </span>
+      </ng-template>
+
+      <!-- Almacén y Vendedor -->
+      <ng-template [dataTableColumn]="'warehouseName'" let-sale>
+        <div class="flex flex-col min-w-0 py-0.5 gap-0.5">
+          <span class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+            {{ sale.warehouseName }}
+          </span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            {{ sale.sellerName }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Artículos / Unidades -->
+      <ng-template [dataTableColumn]="'itemsCount'" let-sale>
+        <div class="flex justify-center">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+            {{ sale.itemsCount ?? 0 }} prod. · {{ sale.totalUnits ?? 0 }} uds.
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Total HNL -->
+      <ng-template [dataTableColumn]="'total'" let-sale>
+        <div class="flex flex-col items-end">
+          <span
+            class="font-mono tabular-nums text-sm font-bold"
+            [ngClass]="{
+              'text-slate-900 dark:text-white': sale.statusCode !== 'voided',
+              'text-slate-400 dark:text-slate-500 line-through': sale.statusCode === 'voided'
+            }"
+          >
+            L {{ sale.total | number: '1.2-2' }}
+          </span>
+          @if (sale.discount > 0) {
+            <span class="text-[10px] font-mono tabular-nums text-amber-600 dark:text-amber-400">
+              Desc. L {{ sale.discount | number: '1.2-2' }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Estado -->
+      <ng-template [dataTableColumn]="'statusCode'" let-sale>
+        <div class="flex justify-center">
+          @if (sale.statusCode === 'voided') {
+            <span
+              role="status"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20"
+              [matTooltip]="sale.cancellationReason || 'Venta anulada'"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">cancel</span>
+              <span>{{ sale.statusName || 'Anulada' }}</span>
+            </span>
+          } @else {
+            <span
+              role="status"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">check_circle</span>
+              <span>{{ sale.statusName || 'Registrada' }}</span>
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-sale>
+        <div class="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); onOpenDetail(sale)"
+            matTooltip="Ver detalle"
+            [attr.aria-label]="'Ver detalle de venta ' + sale.saleNumber"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">visibility</span>
+          </button>
+
+          @if (sale.statusCode === 'registered') {
+            <button
+              *hasPermission="'SALES_EDIT'"
+              type="button"
+              (click)="$event.stopPropagation(); onEditSale(sale)"
+              matTooltip="Editar (datos no monetarios)"
+              [attr.aria-label]="'Editar venta ' + sale.saleNumber"
+              class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span class="mat-icon text-lg select-none" aria-hidden="true">edit</span>
+            </button>
+
+            <button
+              *hasPermission="'SALES_DELETE'"
+              type="button"
+              (click)="$event.stopPropagation(); onVoidSale(sale)"
+              matTooltip="Anular venta"
+              [attr.aria-label]="'Anular venta ' + sale.saleNumber"
+              class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <span class="mat-icon text-lg select-none" aria-hidden="true">cancel</span>
+            </button>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Empty State Action -->
+      <div emptyAction *hasPermission="'SALES_CREATE'">
+        <a
+          routerLink="/admin/sales/register"
+          class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-xl bg-primary text-on-primary hover:bg-primary-700 transition-colors shadow-sm"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">add_circle</span>
+          <span>Registrar Venta</span>
+        </a>
+      </div>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

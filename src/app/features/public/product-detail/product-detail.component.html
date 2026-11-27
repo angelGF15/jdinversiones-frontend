@@ -1,0 +1,544 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+  <!-- ====================================================================== -->
+  <!-- ESTADO DE CARGA (SKELETON SHIMMER)                                     -->
+  <!-- ====================================================================== -->
+  @if (loading()) {
+    <div class="space-y-8" aria-label="Cargando producto" aria-busy="true">
+      <div class="h-4 w-64 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        <div class="lg:col-span-6 space-y-3">
+          <div class="aspect-square rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          <div class="grid grid-cols-4 gap-3">
+            @for (thumb of [1, 2, 3, 4]; track thumb) {
+              <div class="aspect-square rounded-xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            }
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 space-y-5">
+          <div class="h-4 w-36 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          <div class="h-10 w-4/5 rounded-lg skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          <div class="h-9 w-40 rounded-lg skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          <div class="h-7 w-44 rounded-full skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          <div class="space-y-2 pt-2">
+            <div class="h-4 w-full rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            <div class="h-4 w-5/6 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          </div>
+          <div class="h-14 w-full rounded-xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+        </div>
+      </div>
+    </div>
+  } @else if (notFound()) {
+    <!-- ==================================================================== -->
+    <!-- VISTA 404 ELEGANTE                                                   -->
+    <!-- ==================================================================== -->
+    <section
+      aria-labelledby="product-not-found-title"
+      class="max-w-xl mx-auto my-10 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 sm:p-12 text-center space-y-5 shadow-sm"
+    >
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+        <mat-icon class="!text-[34px]" aria-hidden="true">inventory_2</mat-icon>
+      </div>
+      <div class="space-y-2">
+        <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+          Error 404
+        </p>
+        <h1
+          id="product-not-found-title"
+          class="font-display font-bold text-2xl sm:text-3xl text-slate-950 dark:text-white"
+        >
+          Producto no disponible
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+          Este artículo no existe, cambió de enlace o ya no se encuentra publicado en el catálogo actual.
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <a
+          routerLink="/catalogo"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[18px]" aria-hidden="true">storefront</mat-icon>
+          <span>Volver al catálogo</span>
+        </a>
+        <a
+          routerLink="/"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span>Ir al inicio</span>
+        </a>
+      </div>
+    </section>
+  } @else if (error(); as errMsg) {
+    <!-- ==================================================================== -->
+    <!-- VISTA DE ERROR CON REINTENTO                                         -->
+    <!-- ==================================================================== -->
+    <section
+      role="alert"
+      class="max-w-2xl mx-auto my-10 rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+    >
+      <div class="flex items-start gap-3">
+        <mat-icon class="!text-[24px] text-rose-600 dark:text-rose-400 mt-0.5" aria-hidden="true">error_outline</mat-icon>
+        <div>
+          <h1 class="font-display font-semibold text-base text-slate-900 dark:text-white">
+            No pudimos cargar el producto
+          </h1>
+          <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">{{ errMsg }}</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <mat-icon class="!text-[18px]" aria-hidden="true">refresh</mat-icon>
+        <span>Reintentar</span>
+      </button>
+    </section>
+  } @else if (product(); as p) {
+    <!-- ==================================================================== -->
+    <!-- BREADCRUMBS SEMÁNTICOS                                               -->
+    <!-- ==================================================================== -->
+    <nav aria-label="Ruta de navegación" class="mb-6">
+      <ol class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        <li>
+          <a
+            routerLink="/"
+            class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            Inicio
+          </a>
+        </li>
+        <li aria-hidden="true">/</li>
+        <li>
+          <a
+            routerLink="/catalogo"
+            class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            Catálogo
+          </a>
+        </li>
+        <li aria-hidden="true">/</li>
+        <li>
+          <a
+            [routerLink]="['/catalogo']"
+            [queryParams]="{ category: p.categorySlug }"
+            class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            {{ p.categoryName }}
+          </a>
+        </li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="font-medium text-slate-900 dark:text-slate-100 truncate max-w-[240px] sm:max-w-md">
+          {{ p.name }}
+        </li>
+      </ol>
+    </nav>
+
+    <!-- ==================================================================== -->
+    <!-- CONTENIDO PRINCIPAL: GALERÍA STICKY IZQUIERDA + FICHA DERECHA        -->
+    <!-- ==================================================================== -->
+    <article class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+      <!-- Columna Izquierda: Galería Sticky -->
+      <div class="lg:col-span-6 lg:sticky lg:top-24 space-y-3.5">
+        <div
+          class="relative aspect-square rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex items-center justify-center"
+        >
+          @if (activeImage(); as currentImg) {
+            @if (!failedImageIds()[currentImg.id]) {
+              <img
+                [src]="currentImg.imageUrl"
+                [alt]="currentImg.altText || p.name"
+                fetchpriority="high"
+                (error)="onImageError(currentImg.id)"
+                class="w-full h-full object-contain p-6 sm:p-8"
+              />
+            } @else {
+              <div class="flex flex-col items-center justify-center gap-2.5 text-slate-400 dark:text-slate-500 p-8">
+                <mat-icon class="!text-[56px]" aria-hidden="true">broken_image</mat-icon>
+                <span class="text-xs font-medium uppercase tracking-wider">Imagen no disponible</span>
+              </div>
+            }
+          } @else {
+            <!-- Fallback elegante si no hay imágenes -->
+            <div class="flex flex-col items-center justify-center gap-3 text-slate-400 dark:text-slate-500 p-8 text-center">
+              <svg
+                class="w-16 h-16 opacity-70"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                <path d="M10 5h4" />
+                <circle cx="12" cy="18" r="0.8" fill="currentColor" />
+              </svg>
+              <span class="text-xs font-medium uppercase tracking-wider">Sin fotografías registradas</span>
+            </div>
+          }
+
+          @if (p.isFeatured) {
+            <span
+              class="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-primary text-on-primary shadow-sm"
+            >
+              Destacado
+            </span>
+          }
+
+          <!-- Controles Anterior / Siguiente cuando hay múltiples imágenes -->
+          @if (orderedImages().length > 1) {
+            <button
+              type="button"
+              (click)="previousImage()"
+              aria-label="Imagen anterior"
+              class="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon aria-hidden="true">chevron_left</mat-icon>
+            </button>
+            <button
+              type="button"
+              (click)="nextImage()"
+              aria-label="Imagen siguiente"
+              class="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon aria-hidden="true">chevron_right</mat-icon>
+            </button>
+
+            <span
+              class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-medium tabular-nums bg-slate-900/75 text-white"
+              aria-live="polite"
+            >
+              {{ selectedImageIndex() + 1 }} / {{ orderedImages().length }}
+            </span>
+          }
+        </div>
+
+        <!-- Tira de Miniaturas -->
+        @if (orderedImages().length > 1) {
+          <div
+            role="group"
+            aria-label="Miniaturas de imágenes del producto"
+            class="grid grid-cols-4 sm:grid-cols-5 gap-2.5"
+          >
+            @for (img of orderedImages(); track img.id; let i = $index) {
+              <button
+                type="button"
+                (click)="selectImage(i)"
+                [attr.aria-label]="'Ver imagen ' + (i + 1) + ' de ' + orderedImages().length"
+                [attr.aria-pressed]="selectedImageIndex() === i"
+                [ngClass]="
+                  selectedImageIndex() === i
+                    ? 'ring-2 ring-primary border-primary'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-primary/50'
+                "
+                class="aspect-square min-h-[44px] rounded-xl border bg-white dark:bg-slate-900 overflow-hidden p-1.5 transition-all motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                @if (!failedImageIds()[img.id]) {
+                  <img
+                    [src]="img.imageUrl"
+                    [alt]="img.altText || p.name + ' miniatura ' + (i + 1)"
+                    loading="lazy"
+                    (error)="onImageError(img.id)"
+                    class="w-full h-full object-contain"
+                  />
+                } @else {
+                  <span class="w-full h-full flex items-center justify-center text-slate-400">
+                    <mat-icon class="!text-[20px]" aria-hidden="true">image_not_supported</mat-icon>
+                  </span>
+                }
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Columna Derecha: Ficha Comercial y Conversión WhatsApp -->
+      <div class="lg:col-span-6 space-y-6">
+        <!-- Eyebrow Marca + SKU -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <a
+            [routerLink]="['/catalogo']"
+            [queryParams]="{ brands: p.brandSlug }"
+            class="inline-flex items-center gap-2 min-h-[32px] text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+          >
+            <span>{{ p.brandName }}</span>
+          </a>
+
+          <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+            SKU: {{ p.sku }}
+          </span>
+        </div>
+
+        <!-- Nombre del Producto -->
+        <h1 class="font-display font-bold text-3xl sm:text-4xl tracking-tight leading-tight text-slate-950 dark:text-white">
+          {{ p.name }}
+        </h1>
+
+        <!-- Bloque Precio + Disponibilidad -->
+        <div class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <div>
+              <span class="block text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Precio público
+              </span>
+              <p class="font-display font-bold text-3xl sm:text-4xl tabular-nums text-slate-950 dark:text-white mt-0.5">
+                {{ formattedUnitPrice() }}
+              </p>
+            </div>
+
+            <app-stock-badge
+              [status]="p.availabilityStatus"
+              [stock]="p.stockAvailable"
+              [showCount]="true"
+            />
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+            {{ stockHelperText() }}
+          </p>
+        </div>
+
+        <!-- Descripción Corta -->
+        @if (p.shortDescription) {
+          <p class="text-base text-slate-700 dark:text-slate-300 leading-relaxed">
+            {{ p.shortDescription }}
+          </p>
+        }
+
+        <!-- Selector de Cantidad + CTA WhatsApp -->
+        <div class="space-y-4 pt-1">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span class="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                Cantidad
+              </span>
+              @if (hasStock() && quantity() > 1) {
+                <span class="block text-xs text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
+                  Subtotal estimado: <strong class="text-slate-900 dark:text-white">{{ formattedSubtotal() }}</strong>
+                </span>
+              }
+            </div>
+
+            <div
+              class="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden"
+              role="group"
+              aria-label="Selector de cantidad"
+            >
+              <button
+                type="button"
+                (click)="decrementQuantity()"
+                [disabled]="!canDecrement()"
+                aria-label="Disminuir cantidad"
+                class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                <mat-icon class="!text-[20px]" aria-hidden="true">remove</mat-icon>
+              </button>
+
+              <span
+                data-testid="quantity-value"
+                aria-live="polite"
+                class="inline-flex items-center justify-center min-w-[48px] px-2 font-display font-bold text-base tabular-nums text-slate-950 dark:text-white"
+              >
+                {{ hasStock() ? quantity() : 0 }}
+              </span>
+
+              <button
+                type="button"
+                (click)="incrementQuantity()"
+                [disabled]="!canIncrement()"
+                aria-label="Aumentar cantidad"
+                class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+              >
+                <mat-icon class="!text-[20px]" aria-hidden="true">add</mat-icon>
+              </button>
+            </div>
+          </div>
+
+          <!-- CTAs Principales: Agregar al carrito + Pedir por WhatsApp + Compartir -->
+          <div class="flex flex-col sm:flex-row items-stretch gap-3">
+            <button
+              type="button"
+              data-testid="add-to-cart-cta"
+              (click)="addToCart()"
+              [disabled]="!hasStock() || addingToCart()"
+              class="flex-1 inline-flex items-center justify-center gap-2.5 min-h-[52px] px-6 py-3 rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-display font-semibold text-sm sm:text-base shadow-md shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+            >
+              @if (addingToCart()) {
+                <mat-icon class="!text-[20px] animate-spin motion-reduce:animate-none" aria-hidden="true">sync</mat-icon>
+                <span>Agregando...</span>
+              } @else {
+                <mat-icon class="!text-[20px]" aria-hidden="true">add_shopping_cart</mat-icon>
+                <span>Agregar al carrito</span>
+              }
+            </button>
+
+            @if (whatsappUrl(); as waHref) {
+              <a
+                [href]="waHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="whatsapp-cta"
+                class="flex-1 inline-flex items-center justify-center gap-2.5 min-h-[52px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-950/15 font-display font-semibold text-sm sm:text-base transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+              >
+                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                  />
+                </svg>
+                <span>{{ whatsappCtaLabel() }}</span>
+              </a>
+            } @else {
+              <div
+                class="flex-1 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900 px-4 py-3 text-sm text-slate-600 dark:text-slate-300 flex items-center gap-2"
+              >
+                <mat-icon class="!text-[20px] text-primary dark:text-primary-300" aria-hidden="true">info</mat-icon>
+                <span>Contáctanos directamente para gestionar tu pedido de este producto.</span>
+              </div>
+            }
+
+            <button
+              type="button"
+              (click)="copyProductLink()"
+              aria-label="Copiar enlace del producto"
+              class="inline-flex items-center justify-center gap-2 min-h-[52px] min-w-[52px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon class="!text-[20px]" aria-hidden="true">{{ linkCopied() ? 'check' : 'share' }}</mat-icon>
+              <span class="sm:sr-only">{{ linkCopied() ? 'Enlace copiado' : 'Compartir' }}</span>
+            </button>
+          </div>
+
+          @if (cartError(); as cartErrMsg) {
+            <div
+              role="alert"
+              data-testid="add-to-cart-error"
+              class="p-3 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs sm:text-sm flex items-start gap-2"
+            >
+              <mat-icon class="!text-[18px] shrink-0 mt-0.5" aria-hidden="true">error_outline</mat-icon>
+              <span>{{ cartErrMsg }}</span>
+            </div>
+          }
+
+          @if (linkCopied()) {
+            <p class="text-xs font-medium text-emerald-700 dark:text-emerald-400" role="status">
+              Enlace copiado al portapapeles.
+            </p>
+          }
+        </div>
+
+        <!-- Descripción Completa (si existe) -->
+        @if (p.description) {
+          <div class="pt-5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+            <h2 class="font-display font-semibold text-base text-slate-950 dark:text-white">
+              Descripción del producto
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line">
+              {{ p.description }}
+            </p>
+          </div>
+        }
+      </div>
+    </article>
+
+    <!-- ==================================================================== -->
+    <!-- TABLA DE ESPECIFICACIONES TÉCNICAS                                   -->
+    <!-- ==================================================================== -->
+    @if (orderedAttributes().length > 0) {
+      <section
+        aria-labelledby="product-specs-heading"
+        class="mt-12 sm:mt-14 pt-10 border-t border-slate-200/80 dark:border-slate-800/80"
+      >
+        <h2
+          id="product-specs-heading"
+          class="font-display font-bold text-xl sm:text-2xl tracking-tight text-slate-950 dark:text-white mb-5"
+        >
+          Especificaciones técnicas
+        </h2>
+
+        <div class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          <table class="w-full text-left border-collapse">
+            <thead class="sr-only">
+              <tr>
+                <th scope="col">Característica</th>
+                <th scope="col">Detalle</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/80 dark:divide-slate-800/80 text-sm">
+              @for (attr of orderedAttributes(); track attr.attributeId; let isOdd = $odd) {
+                <tr [class.bg-slate-50]="isOdd" [class.dark:bg-slate-800/40]="isOdd">
+                  <th
+                    scope="row"
+                    class="w-2/5 sm:w-1/3 px-5 py-3.5 font-medium text-slate-600 dark:text-slate-400 align-top"
+                  >
+                    {{ attr.name }}
+                  </th>
+                  <td class="px-5 py-3.5 font-medium text-slate-900 dark:text-slate-100">
+                    {{ attr.value }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- ==================================================================== -->
+    <!-- TIRA "TAMBIÉN TE PUEDE INTERESAR" (@defer on viewport)               -->
+    <!-- ==================================================================== -->
+    @defer (on viewport) {
+      @if (relatedProducts().length > 0) {
+        <section
+          aria-labelledby="related-products-heading"
+          class="mt-14 sm:mt-16 pt-10 border-t border-slate-200/80 dark:border-slate-800/80"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+                Recomendados
+              </p>
+              <h2
+                id="related-products-heading"
+                class="mt-1 font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-950 dark:text-white"
+              >
+                También te puede interesar
+              </h2>
+            </div>
+
+            <a
+              [routerLink]="['/catalogo']"
+              [queryParams]="{ category: p.categorySlug }"
+              class="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl text-sm font-semibold text-primary dark:text-primary-300 hover:bg-primary/10 transition-colors motion-reduce:transition-none self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span>Ver más en {{ p.categoryName }}</span>
+              <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            @for (related of relatedProducts(); track related.id) {
+              <app-product-card
+                [product]="related"
+                [currencySymbol]="currencySymbol()"
+                variant="standard"
+              />
+            }
+          </div>
+        </section>
+      }
+    } @placeholder {
+      <section class="mt-14 pt-10 border-t border-slate-200/80 dark:border-slate-800/80" aria-hidden="true">
+        <div class="h-7 w-64 rounded-lg skeleton-shimmer-light dark:skeleton-shimmer mb-6"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          @for (item of [1, 2, 3, 4]; track item) {
+            <div class="h-72 rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

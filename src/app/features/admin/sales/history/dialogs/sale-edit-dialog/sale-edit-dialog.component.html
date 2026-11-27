@@ -1,0 +1,155 @@
+<div
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="sale-edit-title"
+  class="sale-edit-dialog p-5 sm:p-6 bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full"
+>
+  <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div class="flex-1 space-y-1">
+      <div class="flex items-center gap-2 flex-wrap">
+        <h2 id="sale-edit-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+          Editar Venta
+        </h2>
+        <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          {{ sale.saleNumber }}
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Actualiza únicamente los metadatos operativos de esta venta registrada.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="onCancel()"
+      [disabled]="isSubmitting()"
+      aria-label="Cerrar modal de edición"
+      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span class="mat-icon text-lg select-none leading-none" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <!-- Aviso de inmutabilidad financiera y de inventario -->
+  <div
+    class="mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs flex items-start gap-2.5"
+  >
+    <span class="mat-icon text-base text-amber-600 dark:text-amber-400 select-none flex-shrink-0 mt-0.5" aria-hidden="true">
+      info
+    </span>
+    <p class="leading-relaxed">
+      <strong>Edición no monetaria:</strong> Los productos, cantidades, precios, descuentos y el almacén de despacho no pueden modificarse. Si necesitas corregir ítems o montos, anula la venta y registra una nueva.
+    </p>
+  </div>
+
+  @if (serverErrorMessage()) {
+    <div
+      role="alert"
+      class="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-xs flex items-center gap-2"
+    >
+      <span class="mat-icon text-base select-none flex-shrink-0" aria-hidden="true">error_outline</span>
+      <span>{{ serverErrorMessage() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-4 space-y-4">
+    <!-- Canal de Venta -->
+    <div>
+      <label for="edit-sale-channel" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+        Canal de venta <span class="text-red-500">*</span>
+      </label>
+      <div class="flex items-center gap-2">
+        <div
+          class="w-11 h-11 rounded-xl border flex items-center justify-center flex-shrink-0"
+          [ngClass]="[selectedChannelVisual().bgClass, selectedChannelVisual().borderClass]"
+        >
+          <span
+            class="mat-icon text-lg select-none"
+            [ngClass]="selectedChannelVisual().colorClass"
+            aria-hidden="true"
+          >
+            {{ selectedChannelVisual().icon }}
+          </span>
+        </div>
+
+        <select
+          id="edit-sale-channel"
+          formControlName="channelId"
+          class="flex-1 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          @for (ch of channels(); track ch.id) {
+            <option [value]="ch.id">{{ ch.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Fecha de Venta -->
+    <div>
+      <label for="edit-sale-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+        Fecha y hora de venta <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="edit-sale-date"
+        type="datetime-local"
+        formControlName="saleDate"
+        class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        [class.border-red-500]="form.controls.saleDate.invalid && form.controls.saleDate.touched"
+      />
+      @if (form.controls.saleDate.touched && form.controls.saleDate.hasError('required')) {
+        <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+          La fecha de venta es obligatoria.
+        </p>
+      }
+    </div>
+
+    <!-- Observaciones -->
+    <div>
+      <label for="edit-sale-observations" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+        Observaciones <span class="text-slate-400 font-normal">(opcional)</span>
+      </label>
+      <textarea
+        id="edit-sale-observations"
+        rows="3"
+        formControlName="observations"
+        maxlength="500"
+        placeholder="Notas de entrega, referencia de envío o comentarios internos..."
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary resize-none"
+      ></textarea>
+      <div class="flex items-center justify-between mt-1">
+        <span class="text-[11px] text-slate-400">
+          Deja el campo vacío para limpiar las observaciones.
+        </span>
+        <span class="text-[11px] text-slate-400 tabular-nums">
+          {{ (form.controls.observations.value || '').length }}/500
+        </span>
+      </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        [disabled]="isSubmitting()"
+        class="px-4 py-2 min-h-[44px] text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        [disabled]="isSubmitting()"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+      >
+        @if (isSubmitting()) {
+          <span class="mat-icon text-base animate-spin select-none" aria-hidden="true">sync</span>
+          <span>Guardando...</span>
+        } @else {
+          <span class="mat-icon text-base select-none" aria-hidden="true">save</span>
+          <span>Guardar Cambios</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,315 @@
+<div class="warehouses-page-container flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Almacenes
+        </h1>
+        <span
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums"
+        >
+          {{ total() }}
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Ubicaciones físicas de resguardo, almacén principal y existencias globales por bodega.
+      </p>
+    </div>
+
+    <div *hasPermission="'WAREHOUSE_CREATE'" class="flex items-center">
+      <button
+        type="button"
+        (click)="onNewWarehouse()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-medium text-sm shadow-xs hover:shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900 cursor-pointer"
+      >
+        <span class="mat-icon text-lg select-none" aria-hidden="true">add</span>
+        <span>Nuevo Almacén</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Tarjetas KPI rápidas -->
+  <section aria-label="Resumen de almacenes" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">star</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Almacén Principal</p>
+        <p class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
+          {{ mainWarehouse()?.name || 'No visible en página' }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">inventory_2</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Unidades Disponibles (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ totalUnitsAvailable() | number }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-cyan-50 dark:bg-cyan-950/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">lock_clock</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Unidades Reservadas (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ totalUnitsReserved() | number }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-danger-50 dark:bg-danger-950/30 border border-danger-200 dark:border-danger-800/40 text-danger-700 dark:text-danger-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-danger-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-danger-700 dark:text-danger-300 border border-danger-300 dark:border-danger-700 hover:bg-danger-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500 cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Filtros -->
+  <section
+    aria-label="Filtros de búsqueda de almacenes"
+    class="filters-card p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por nombre o dirección...'"
+      [selects]="selectFilters()"
+      [toggles]="toggleFilters"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+  </section>
+
+  <!-- Tabla de Almacenes -->
+  <section class="table-section flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de almacenes">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron almacenes"
+      emptyDescription="No hay almacenes que coincidan con los filtros o aún no se han registrado ubicaciones físicas."
+      emptyIcon="warehouse"
+      ariaLabel="Tabla de almacenes del inventario"
+    >
+      <!-- Nombre + Badge Principal -->
+      <ng-template [dataTableColumn]="'name'" let-wh>
+        <div class="flex items-center gap-2 py-1 min-w-0">
+          <a
+            [routerLink]="['/admin/inventory/warehouses', wh.id]"
+            class="text-sm font-semibold text-slate-900 dark:text-white hover:text-primary dark:hover:text-primary-300 truncate transition-colors"
+          >
+            {{ wh.name }}
+          </a>
+          @if (wh.isMain) {
+            <span
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary-700 dark:text-primary-300 flex-shrink-0"
+              matTooltip="Almacén principal predeterminado"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">star</span>
+              <span>Principal</span>
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Dirección -->
+      <ng-template [dataTableColumn]="'address'" let-wh>
+        <div class="py-1 max-w-[240px]">
+          @if (wh.address) {
+            <span
+              class="block text-xs text-slate-600 dark:text-slate-300 truncate"
+              [matTooltip]="wh.address"
+            >
+              {{ wh.address }}
+            </span>
+          } @else {
+            <span class="text-xs italic text-slate-400 dark:text-slate-500">
+              Sin dirección registrada
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Estado -->
+      <ng-template [dataTableColumn]="'statusCode'" let-wh>
+        <div class="flex justify-center py-1">
+          <span
+            role="status"
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium"
+            [ngClass]="{
+              'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-transparent':
+                wh.statusCode === 'active',
+              'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-transparent':
+                wh.statusCode === 'maintenance',
+              'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-transparent':
+                wh.statusCode === 'inactive',
+              'bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-transparent':
+                wh.statusCode === 'closed'
+            }"
+          >
+            <span
+              class="w-1.5 h-1.5 rounded-full"
+              aria-hidden="true"
+              [ngClass]="{
+                'bg-emerald-500': wh.statusCode === 'active',
+                'bg-amber-500': wh.statusCode === 'maintenance',
+                'bg-slate-400': wh.statusCode === 'inactive',
+                'bg-red-500': wh.statusCode === 'closed'
+              }"
+            ></span>
+            <span>{{ getStatusLabel(wh.statusCode, wh.statusName) }}</span>
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Productos con stock -->
+      <ng-template [dataTableColumn]="'productsWithStockCount'" let-wh>
+        <div class="flex justify-center py-1">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold tabular-nums bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70">
+            {{ wh.productsWithStockCount }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Unidades disponibles -->
+      <ng-template [dataTableColumn]="'totalUnitsAvailable'" let-wh>
+        <div class="text-right py-1 font-bold text-sm text-slate-900 dark:text-white tabular-nums">
+          {{ wh.totalUnitsAvailable | number }}
+        </div>
+      </ng-template>
+
+      <!-- Unidades reservadas -->
+      <ng-template [dataTableColumn]="'totalUnitsReserved'" let-wh>
+        <div
+          class="text-right py-1 text-sm tabular-nums"
+          [ngClass]="
+            wh.totalUnitsReserved > 0
+              ? 'font-semibold text-cyan-600 dark:text-cyan-400'
+              : 'text-slate-400 dark:text-slate-500'
+          "
+        >
+          {{ wh.totalUnitsReserved | number }}
+        </div>
+      </ng-template>
+
+      <!-- Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-wh>
+        <div class="flex items-center justify-end gap-1">
+          <a
+            [routerLink]="['/admin/inventory/warehouses', wh.id]"
+            matTooltip="Ver existencias"
+            [attr.aria-label]="'Ver existencias de ' + wh.name"
+            class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">visibility</span>
+          </a>
+
+          <button
+            *hasPermission="'WAREHOUSE_EDIT'"
+            type="button"
+            (click)="onEditWarehouse(wh)"
+            matTooltip="Editar almacén"
+            [attr.aria-label]="'Editar almacén ' + wh.name"
+            class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">edit</span>
+          </button>
+
+          @if (!wh.isMain) {
+            <button
+              *hasPermission="'WAREHOUSE_EDIT'"
+              type="button"
+              (click)="onSetMain(wh)"
+              [disabled]="wh.statusCode !== 'active'"
+              [matTooltip]="
+                wh.statusCode === 'active'
+                  ? 'Designar como almacén principal'
+                  : 'Solo almacenes activos pueden ser principales'
+              "
+              [attr.aria-label]="'Designar principal a ' + wh.name"
+              class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-300 dark:hover:bg-amber-950/30 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span class="mat-icon text-lg select-none" aria-hidden="true">star_outline</span>
+            </button>
+          }
+
+          <button
+            *hasPermission="'WAREHOUSE_EDIT'"
+            type="button"
+            (click)="onChangeStatus(wh)"
+            [disabled]="wh.isMain"
+            [matTooltip]="
+              wh.isMain
+                ? 'El almacén principal debe permanecer activo'
+                : 'Cambiar estado operativo'
+            "
+            [attr.aria-label]="'Cambiar estado de ' + wh.name"
+            class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:text-slate-400 dark:hover:text-indigo-300 dark:hover:bg-indigo-950/30 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">published_with_changes</span>
+          </button>
+
+          <button
+            *hasPermission="'WAREHOUSE_DELETE'"
+            type="button"
+            (click)="onDeleteWarehouse(wh)"
+            [disabled]="wh.isMain"
+            [matTooltip]="
+              wh.isMain
+                ? 'No se puede eliminar el almacén principal'
+                : 'Eliminar almacén'
+            "
+            [attr.aria-label]="'Eliminar almacén ' + wh.name"
+            class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-danger-600 hover:bg-danger-50 dark:text-slate-400 dark:hover:text-danger-400 dark:hover:bg-danger-950/30 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-danger-500"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">delete_outline</span>
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- CTA Empty State -->
+      <div emptyAction *hasPermission="'WAREHOUSE_CREATE'">
+        <button
+          type="button"
+          (click)="onNewWarehouse()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[40px] text-xs font-semibold rounded-xl bg-primary text-on-primary hover:bg-primary-700 transition-colors shadow-xs cursor-pointer"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">add</span>
+          <span>Crear Almacén</span>
+        </button>
+      </div>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

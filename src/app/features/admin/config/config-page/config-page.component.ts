@@ -10,8 +10,9 @@ import { CommonModule } from '@angular/common';
 import { AuthState } from '../../../../core/auth/auth.state';
 import { ConfigGeneralComponent } from '../config-general/config-general.component';
 import { ConfigRecipientsComponent } from '../config-recipients/config-recipients.component';
+import { ConfigPaymentMethodsComponent } from '../config-payment-methods/config-payment-methods.component';
 
-export type ConfigTab = 'general' | 'recipients';
+export type ConfigTab = 'general' | 'recipients' | 'payment-methods';
 
 export interface ConfigTabOption {
   key: ConfigTab;
@@ -27,6 +28,7 @@ export interface ConfigTabOption {
     CommonModule,
     ConfigGeneralComponent,
     ConfigRecipientsComponent,
+    ConfigPaymentMethodsComponent,
   ],
   templateUrl: './config-page.component.html',
   styleUrls: ['./config-page.component.css'],
@@ -50,6 +52,12 @@ export class ConfigPageComponent {
       label: 'Contactos de notificación',
       icon: 'notifications_active',
       description: 'Destinatarios de las alertas del sistema',
+    },
+    {
+      key: 'payment-methods',
+      label: 'Métodos de pago',
+      icon: 'payments',
+      description: 'Formas de pago habilitadas en el checkout',
     },
   ];
 

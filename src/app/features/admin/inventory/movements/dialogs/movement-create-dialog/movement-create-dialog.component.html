@@ -1,0 +1,421 @@
+<div
+  class="movement-create-dialog flex flex-col max-w-2xl w-full p-5 sm:p-6 bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800 max-h-[90vh] overflow-y-auto"
+>
+  <!-- Cabecera -->
+  <div class="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+        Registrar Movimiento / Ajuste
+      </h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        Registra entradas, salidas o ajustes manuales en el Kardex inmutable con motivo obligatorio.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="onCancel()"
+      [disabled]="isSubmitting()"
+      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      aria-label="Cerrar modal de registro de movimiento"
+    >
+      <span class="mat-icon text-lg select-none leading-none" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <!-- Alerta de error del servidor -->
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="mt-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs font-medium flex items-start gap-2.5"
+    >
+      <span class="mat-icon text-base text-red-500 select-none flex-shrink-0 mt-0.5" aria-hidden="true">
+        error_outline
+      </span>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4 mt-4" novalidate>
+    <!-- 1. Cascada Producto -> Lote -> Almacén -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <!-- Producto (filtro auxiliar de cascada) -->
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="mc-productId"
+          class="text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
+          Producto <span class="text-slate-400 font-normal">(filtra lotes)</span>
+        </label>
+        <select
+          id="mc-productId"
+          formControlName="productId"
+          class="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="">Todos los productos</option>
+          @for (prod of products(); track prod.id) {
+            <option [value]="prod.id">{{ prod.sku }} — {{ prod.name }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Lote (obligatorio) -->
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="mc-lotId"
+          class="text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
+          Lote <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="mc-lotId"
+          formControlName="lotId"
+          class="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+          [class.border-red-500]="form.get('lotId')?.invalid && form.get('lotId')?.touched"
+        >
+          <option value="">
+            {{ isLoadingLots() ? 'Cargando lotes...' : 'Selecciona un lote' }}
+          </option>
+          @for (lot of lots(); track lot.id) {
+            <option [value]="lot.id">
+              {{ lot.lotNumber }} — {{ lot.productSku }} ({{ lot.productName }})
+            </option>
+          }
+        </select>
+        @if (form.get('lotId')?.invalid && form.get('lotId')?.touched) {
+          <span class="text-[11px] text-red-600 dark:text-red-400">
+            Debes seleccionar un lote.
+          </span>
+        }
+      </div>
+
+      <!-- Almacén activo (obligatorio) -->
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <label
+          for="mc-warehouseId"
+          class="text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
+          Almacén activo <span class="text-red-500">*</span>
+        </label>
+        <select
+          id="mc-warehouseId"
+          formControlName="warehouseId"
+          class="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+          [class.border-red-500]="form.get('warehouseId')?.invalid && form.get('warehouseId')?.touched"
+        >
+          <option value="">
+            {{ isLoadingCatalogs() ? 'Cargando almacenes activos...' : 'Selecciona un almacén activo' }}
+          </option>
+          @for (wh of warehouses(); track wh.id) {
+            <option [value]="wh.id">
+              {{ wh.name }}{{ wh.isMain ? ' (Principal)' : '' }}
+            </option>
+          }
+        </select>
+        @if (form.get('warehouseId')?.invalid && form.get('warehouseId')?.touched) {
+          <span class="text-[11px] text-red-600 dark:text-red-400">
+            Debes seleccionar un almacén en estado activo.
+          </span>
+        }
+      </div>
+    </div>
+
+    <!-- 2. Tipo de Movimiento -->
+    <fieldset class="flex flex-col gap-2">
+      <legend class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+        Tipo de movimiento <span class="text-red-500">*</span>
+      </legend>
+
+      <div class="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Tipo de movimiento">
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="selectedType() === 'Entrada'"
+          (click)="selectMovementType('Entrada')"
+          class="min-h-[44px] px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          [ngClass]="{
+            'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-300 ring-1 ring-emerald-500/30':
+              selectedType() === 'Entrada',
+            'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60':
+              selectedType() !== 'Entrada'
+          }"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">arrow_downward</span>
+          <span>Entrada</span>
+        </button>
+
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="selectedType() === 'Salida'"
+          (click)="selectMovementType('Salida')"
+          class="min-h-[44px] px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          [ngClass]="{
+            'border-red-500 bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300 ring-1 ring-red-500/30':
+              selectedType() === 'Salida',
+            'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60':
+              selectedType() !== 'Salida'
+          }"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">arrow_upward</span>
+          <span>Salida</span>
+        </button>
+
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="selectedType() === 'Ajuste'"
+          (click)="selectMovementType('Ajuste')"
+          class="min-h-[44px] px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          [ngClass]="{
+            'border-amber-500 bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300 ring-1 ring-amber-500/30':
+              selectedType() === 'Ajuste',
+            'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/60':
+              selectedType() !== 'Ajuste'
+          }"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">tune</span>
+          <span>Ajuste</span>
+        </button>
+      </div>
+    </fieldset>
+
+    <!-- 3. Dirección condicional solo para 'Ajuste' -->
+    @if (isAdjustmentType()) {
+      <fieldset class="flex flex-col gap-2 p-3.5 rounded-2xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-800/40">
+        <legend class="text-xs font-semibold text-amber-800 dark:text-amber-300">
+          Dirección del ajuste <span class="text-red-500">*</span>
+        </legend>
+
+        <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Dirección del ajuste">
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="selectedDirection() === 'increment'"
+            (click)="selectAdjustmentDirection('increment')"
+            class="min-h-[44px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            [ngClass]="{
+              'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 ring-1 ring-emerald-500/30':
+                selectedDirection() === 'increment',
+              'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300':
+                selectedDirection() !== 'increment'
+            }"
+          >
+            <span class="mat-icon text-base select-none" aria-hidden="true">add_circle_outline</span>
+            <span>Incrementar (+)</span>
+          </button>
+
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="selectedDirection() === 'decrement'"
+            (click)="selectAdjustmentDirection('decrement')"
+            class="min-h-[44px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            [ngClass]="{
+              'border-red-500 bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 ring-1 ring-red-500/30':
+                selectedDirection() === 'decrement',
+              'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300':
+                selectedDirection() !== 'decrement'
+            }"
+          >
+            <span class="mat-icon text-base select-none" aria-hidden="true">remove_circle_outline</span>
+            <span>Decrementar (-)</span>
+          </button>
+        </div>
+
+        @if (form.get('adjustmentDirection')?.invalid && form.get('adjustmentDirection')?.touched) {
+          <span class="text-[11px] text-red-600 dark:text-red-400">
+            Debes indicar si el ajuste incrementa o decrementa el stock.
+          </span>
+        }
+      </fieldset>
+    }
+
+    <!-- 4. Cantidad y Previsualización de Saldo en Vivo -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
+      <div class="flex flex-col gap-1.5">
+        <label
+          for="mc-quantity"
+          class="text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
+          Cantidad (unidades) <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="mc-quantity"
+          type="number"
+          min="1"
+          step="1"
+          formControlName="quantity"
+          class="w-full min-h-[44px] px-3 py-2 text-sm font-mono tabular-nums rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+          [class.border-red-500]="form.get('quantity')?.invalid && form.get('quantity')?.touched"
+        />
+        @if (form.get('quantity')?.invalid && form.get('quantity')?.touched) {
+          <span class="text-[11px] text-red-600 dark:text-red-400">
+            Ingresa un entero mayor o igual a 1.
+          </span>
+        }
+      </div>
+
+      <!-- Tarjeta de Simulación de Saldo en Tiempo Real -->
+      <div
+        class="sm:col-span-2 p-3.5 rounded-2xl border transition-colors"
+        [ngClass]="{
+          'border-red-400 bg-red-50 dark:bg-red-950/30 dark:border-red-800': isNegativeBalance(),
+          'border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60': !isNegativeBalance()
+        }"
+      >
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Simulación de saldo en tiempo real
+          </span>
+          @if (isLoadingBalance()) {
+            <span class="text-[11px] text-primary flex items-center gap-1">
+              <span class="mat-icon text-xs animate-spin" aria-hidden="true">sync</span>
+              Consultando...
+            </span>
+          }
+        </div>
+
+        @if (hasLotAndWarehouse()) {
+          <div class="grid grid-cols-3 gap-2 text-center font-mono tabular-nums">
+            <div class="p-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="block text-[10px] font-sans text-slate-500 dark:text-slate-400">Saldo actual</span>
+              <span class="text-base font-bold text-slate-800 dark:text-slate-200">
+                {{ currentBalance() }}
+              </span>
+            </div>
+
+            <div class="p-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="block text-[10px] font-sans text-slate-500 dark:text-slate-400">Variación</span>
+              <span
+                class="text-base font-bold"
+                [ngClass]="{
+                  'text-emerald-600 dark:text-emerald-400': effectiveDelta() > 0,
+                  'text-red-600 dark:text-red-400': effectiveDelta() < 0,
+                  'text-slate-500 dark:text-slate-400': effectiveDelta() === 0
+                }"
+              >
+                {{ effectiveDelta() > 0 ? '+' + effectiveDelta() : effectiveDelta() }}
+              </span>
+            </div>
+
+            <div class="p-2 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-700/60">
+              <span class="block text-[10px] font-sans text-slate-500 dark:text-slate-400">Saldo resultante</span>
+              <span
+                class="text-base font-bold"
+                [ngClass]="{
+                  'text-red-600 dark:text-red-400': isNegativeBalance(),
+                  'text-slate-900 dark:text-white': !isNegativeBalance()
+                }"
+              >
+                {{ projectedBalance() }}
+              </span>
+            </div>
+          </div>
+
+          @if (isNegativeBalance()) {
+            <p
+              role="alert"
+              class="mt-2.5 text-xs font-semibold text-red-700 dark:text-red-300 flex items-center gap-1.5"
+            >
+              <span class="mat-icon text-sm text-red-500 select-none" aria-hidden="true">warning</span>
+              <span>Stock insuficiente: esta operación dejaría el saldo en negativo.</span>
+            </p>
+          }
+        } @else {
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Selecciona un lote y un almacén activo para previsualizar el saldo resultante.
+          </p>
+        }
+      </div>
+    </div>
+
+    <!-- 5. Motivo Obligatorio (Brecha P-8) -->
+    <div class="flex flex-col gap-3 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/60">
+      <div class="flex items-center justify-between gap-2">
+        <label
+          for="mc-reasonPreset"
+          class="text-xs font-semibold text-slate-700 dark:text-slate-300"
+        >
+          Motivo del movimiento <span class="text-red-500">*</span>
+        </label>
+        <span
+          class="text-[11px] font-mono tabular-nums font-semibold"
+          [ngClass]="{
+            'text-red-600 dark:text-red-400': composedReasonLength() > maxReasonLength || composedReasonLength() < 3,
+            'text-slate-500 dark:text-slate-400': composedReasonLength() >= 3 && composedReasonLength() <= maxReasonLength
+          }"
+          aria-live="polite"
+        >
+          {{ composedReasonLength() }} / {{ maxReasonLength }}
+        </span>
+      </div>
+
+      <select
+        id="mc-reasonPreset"
+        formControlName="reasonPreset"
+        class="w-full min-h-[44px] px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+      >
+        @for (preset of reasonPresets; track preset) {
+          <option [value]="preset">{{ preset }}</option>
+        }
+      </select>
+
+      <div class="flex flex-col gap-1">
+        <label
+          for="mc-notes"
+          class="text-xs font-medium text-slate-600 dark:text-slate-400"
+        >
+          {{ isOtherReason() ? 'Detalle del motivo (obligatorio, mín. 3 caracteres)' : 'Observaciones adicionales (opcional)' }}
+          @if (isOtherReason()) {
+            <span class="text-red-500">*</span>
+          }
+        </label>
+        <textarea
+          id="mc-notes"
+          rows="2"
+          formControlName="notes"
+          [placeholder]="
+            isOtherReason()
+              ? 'Describe brevemente el motivo del movimiento...'
+              : 'Ej. Diferencia encontrada en conteo de estante B3...'
+          "
+          class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary resize-none"
+        ></textarea>
+      </div>
+
+      @if (reasonValidationError()) {
+        <p role="alert" class="text-[11px] font-medium text-red-600 dark:text-red-400">
+          {{ reasonValidationError() }}
+        </p>
+      }
+    </div>
+
+    <!-- Botones de Acción -->
+    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        [disabled]="isSubmitting()"
+        class="px-4 py-2 min-h-[44px] text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        [disabled]="!canSubmit()"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900"
+      >
+        @if (isSubmitting()) {
+          <span class="mat-icon text-base animate-spin select-none" aria-hidden="true">sync</span>
+          <span>Registrando...</span>
+        } @else {
+          <span class="mat-icon text-base select-none" aria-hidden="true">check_circle</span>
+          <span>Registrar Movimiento</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

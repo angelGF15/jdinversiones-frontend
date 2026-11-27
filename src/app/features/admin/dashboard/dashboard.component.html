@@ -1,26 +1,31 @@
 <div class="dash-container">
-  <!-- Welcome & Date Header -->
+  <!-- Header & Refresh Trigger -->
   <header class="dash-header">
     <div>
       <div class="flex items-center gap-2">
         <h1 class="dash-header-title">
           Bienvenido, {{ authState.fullName() || 'Personal' }}
         </h1>
-        <span class="text-2xl">👋</span>
+        <span class="text-2xl" aria-hidden="true">👋</span>
       </div>
       <p class="dash-header-subtitle">
-        JD Inversiones • Tienda y Centro Técnico • Panel en tiempo real
+        JD Inversiones • Tienda y Centro Técnico • Panel ejecutivo en tiempo real
       </p>
     </div>
 
-    <!-- Quick Refresh Trigger -->
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
+      @if (summary()?.generatedAt; as generatedAt) {
+        <span class="text-xs text-slate-500 dark:text-slate-400">
+          Actualizado: {{ generatedAt | date: 'dd/MM/yyyy HH:mm' }}
+        </span>
+      }
       <button
+        *hasPermission="'DASHBOARD_VIEW'"
         mat-flat-button
         color="primary"
         type="button"
         (click)="refreshMetrics()"
-        [disabled]="isRefreshing()"
+        [disabled]="isRefreshing() || isInitialLoading()"
         class="dash-refresh-btn"
       >
         <mat-icon [class.animate-spin]="isRefreshing()" class="text-lg">sync</mat-icon>
@@ -29,174 +34,886 @@
     </div>
   </header>
 
-  <!-- 4 Real-time KPI Metric Cards -->
-  <section aria-label="Métricas Principales" class="dash-kpis-grid">
-    @for (kpi of kpis; track kpi.id) {
-      <ng-container *hasPermission="kpi.permission || 'DASHBOARD_VIEW'">
-        <article class="dash-kpi-card group">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="dash-kpi-title">
-              {{ kpi.title }}
-            </span>
-            <div class="dash-kpi-icon-box border {{ kpi.borderClass }}">
-              <mat-icon class="{{ kpi.colorClass }} text-xl scale-95">{{ kpi.icon }}</mat-icon>
-            </div>
-          </div>
-
-          <div class="space-y-1">
-            <p class="dash-kpi-value">
-              {{ kpi.value }}
-            </p>
-            <div class="flex items-center gap-1.5 text-xs">
-              <span [class]="kpi.isPositive ? 'text-emerald-600 dark:text-emerald-400 font-medium' : 'text-amber-600 dark:text-amber-400 font-medium'">
-                {{ kpi.change }}
-              </span>
-            </div>
-          </div>
-        </article>
-      </ng-container>
-    }
-  </section>
-
-  <!-- Strategic Panels Grid -->
-  <div class="dash-panels-grid">
-    <!-- Commercial Summary & Categories (col-span-2) -->
-    <div class="lg:col-span-2 space-y-6" *hasPermission="'DASHBOARD_VIEW'">
-      <div class="dash-card-panel">
-        <div class="flex items-center justify-between mb-4">
+  <ng-container *hasPermission="'DASHBOARD_VIEW'">
+    <!-- Error State -->
+    @if (errorMessage() && !summary()) {
+      <section
+        class="dash-card-panel border-danger/30 bg-danger/5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        role="alert"
+      >
+        <div class="flex items-start gap-3">
+          <mat-icon class="text-danger mt-0.5">error_outline</mat-icon>
           <div>
-            <h2 class="dash-panel-title">
-              Participación por Categoría de Inventario
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white">
+              Error al sincronizar el Dashboard
             </h2>
-            <p class="dash-panel-subtitle">
-              Distribución de existencias y valorización agregada
+            <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+              {{ errorMessage() }}
             </p>
           </div>
-          <span class="dash-live-badge">
-            En vivo
-          </span>
+        </div>
+        <button
+          mat-flat-button
+          color="primary"
+          type="button"
+          (click)="retryLoad()"
+          class="rounded-xl text-xs font-semibold shrink-0"
+        >
+          <mat-icon class="text-base">refresh</mat-icon>
+          <span>Reintentar</span>
+        </button>
+      </section>
+    }
+
+    <!-- Initial Loading Skeleton -->
+    @if (isInitialLoading() && !summary()) {
+      <section class="dash-kpis-grid" aria-label="Cargando KPIs">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <div class="dash-kpi-card animate-pulse">
+            <div class="flex items-center justify-between mb-4">
+              <div class="h-3 w-28 rounded bg-slate-200 dark:bg-slate-800"></div>
+              <div class="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-800"></div>
+            </div>
+            <div class="h-7 w-24 rounded bg-slate-200 dark:bg-slate-800 mb-2"></div>
+            <div class="h-3 w-36 rounded bg-slate-200 dark:bg-slate-800"></div>
+          </div>
+        }
+      </section>
+    }
+
+    <!-- 5 Real-time KPI Cards -->
+    @if (summary(); as sum) {
+      <section aria-label="Métricas Principales" class="space-y-3">
+        <div class="dash-kpis-grid">
+          @for (kpi of kpiCards(); track kpi.id) {
+            <button
+              type="button"
+              (click)="navigateToKpi(kpi)"
+              [class.border-danger/40]="kpi.isDanger"
+              [class.bg-danger/5]="kpi.isDanger"
+              class="dash-kpi-card group text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <div class="flex items-center justify-between gap-2 mb-3 w-full">
+                <span class="dash-kpi-title">
+                  {{ kpi.title }}
+                </span>
+                <div class="dash-kpi-icon-box border {{ kpi.borderClass }}">
+                  <mat-icon class="{{ kpi.colorClass }} text-xl scale-95">{{ kpi.icon }}</mat-icon>
+                </div>
+              </div>
+
+              <div class="space-y-1.5 w-full">
+                <p
+                  class="dash-kpi-value"
+                  [class.text-danger]="kpi.isDanger"
+                >
+                  {{ kpi.value }}
+                </p>
+
+                <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                  <span class="text-slate-600 dark:text-slate-400 font-medium">
+                    {{ kpi.subtitle }}
+                  </span>
+
+                  @if (kpi.badgeText) {
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[11px] font-semibold"
+                      [class.bg-emerald-500/10]="kpi.badgeTone === 'positive'"
+                      [class.text-emerald-600]="kpi.badgeTone === 'positive'"
+                      [class.dark:text-emerald-400]="kpi.badgeTone === 'positive'"
+                      [class.bg-danger/10]="kpi.badgeTone === 'negative'"
+                      [class.text-danger]="kpi.badgeTone === 'negative'"
+                      [class.bg-slate-100]="kpi.badgeTone === 'neutral'"
+                      [class.dark:bg-slate-800]="kpi.badgeTone === 'neutral'"
+                      [class.text-slate-500]="kpi.badgeTone === 'neutral'"
+                    >
+                      {{ kpi.badgeText }}
+                    </span>
+                  }
+                </div>
+              </div>
+            </button>
+          }
         </div>
 
-        <div class="space-y-4 pt-2">
-          <!-- Item 1: Dispositivos Móviles -->
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
-              <span>Dispositivos Móviles (Smartphones)</span>
-              <span class="text-slate-900 dark:text-white font-semibold">58% • 1,068 uds</span>
-            </div>
-            <div class="dash-progress-track">
-              <div class="h-full bg-primary rounded-full" style="width: 58%"></div>
-            </div>
-          </div>
-
-          <!-- Item 2: Accesorios & Carga -->
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
-              <span>Accesorios & Carga Rápida</span>
-              <span class="text-slate-900 dark:text-white font-semibold">27% • 497 uds</span>
-            </div>
-            <div class="dash-progress-track">
-              <div class="h-full bg-cyan-500 rounded-full" style="width: 27%"></div>
-            </div>
-          </div>
-
-          <!-- Item 3: Audio & Wearables -->
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs font-medium text-slate-700 dark:text-slate-300">
-              <span>Audio & Dispositivos Wearables</span>
-              <span class="text-slate-900 dark:text-white font-semibold">15% • 277 uds</span>
-            </div>
-            <div class="dash-progress-track">
-              <div class="h-full bg-emerald-500 rounded-full" style="width: 15%"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Quick Actions Toolbar -->
-      <div class="dash-card-panel">
-        <h2 class="text-base font-bold text-slate-900 dark:text-white mb-3">
-          Acciones Rápidas del Personal
-        </h2>
-        <div class="flex flex-wrap gap-3">
-          <button
-            *hasPermission="'SALES_CREATE'"
-            mat-flat-button
-            color="primary"
-            type="button"
-            class="dash-action-btn-primary"
-          >
-            <mat-icon>add_shopping_cart</mat-icon>
-            <span>Registrar Venta</span>
-          </button>
-
-          <button
-            *hasPermission="'PRODUCT_CREATE'"
-            mat-stroked-button
-            type="button"
-            class="dash-action-btn-outline"
-          >
-            <mat-icon>add_box</mat-icon>
-            <span>Nuevo Producto</span>
-          </button>
-
+        <!-- Secondary Operational Chips (Pedidos pendientes y Cotizaciones separadas) -->
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
           <button
             *hasPermission="'ORDER_VIEW'"
-            mat-stroked-button
             type="button"
-            class="dash-action-btn-outline"
+            (click)="navigateToRoute('/admin/orders/list', { statusCode: 'pending' })"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary/40 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
-            <mat-icon>visibility</mat-icon>
-            <span>Ver Pedidos</span>
+            <mat-icon class="text-sm text-amber-500">pending_actions</mat-icon>
+            <span>Pedidos pendientes:</span>
+            <strong class="text-slate-900 dark:text-white">
+              {{ formatNumber(sum.kpis.pendingOrdersCount ?? 0) }}
+            </strong>
+          </button>
+
+          <button
+            *hasPermission="'REPORT_VIEW'"
+            type="button"
+            (click)="navigateToRoute('/admin/reports/sales')"
+            class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-primary/40 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+            matTooltip="Las cotizaciones se registran aparte y no suman a las ventas confirmadas"
+          >
+            <mat-icon class="text-sm text-primary">request_quote</mat-icon>
+            <span>Cotizaciones del mes:</span>
+            <strong class="text-slate-900 dark:text-white">
+              {{ formatNumber(sum.kpis.monthlyQuotesCount ?? 0) }}
+              ({{ formatHnl(sum.kpis.monthlyQuotesTotal ?? 0) }})
+            </strong>
+            <span class="text-[10px] text-slate-400">• No suman a ventas</span>
           </button>
         </div>
-      </div>
-    </div>
+      </section>
 
-    <!-- Inventory Stock Alerts (col-span-1) -->
-    <div class="space-y-6" *hasPermission="'PRODUCT_VIEW'">
-      <div class="dash-card-panel h-full flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="dash-panel-title">
-              Alertas de Inventario
+      <!-- Strategic Panels Grid: Category Distribution + Alerts -->
+      <div class="dash-panels-grid">
+        <!-- Category Distribution + Quick Actions (col-span-2) -->
+        <div class="lg:col-span-2 space-y-6">
+          <div class="dash-card-panel">
+            <div class="flex items-center justify-between mb-4 gap-3">
+              <div>
+                <h2 class="dash-panel-title">
+                  Participación por Categoría de Inventario
+                </h2>
+                <p class="dash-panel-subtitle">
+                  Distribución real de existencias y valorización comercial por categoría
+                </p>
+              </div>
+              <span class="dash-live-badge shrink-0">
+                En vivo
+              </span>
+            </div>
+
+            @if (sortedCategoryDistribution().length === 0) {
+              <div class="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+                No hay categorías con existencias registradas en este momento.
+              </div>
+            } @else {
+              <div class="space-y-4 pt-2">
+                @for (cat of sortedCategoryDistribution(); track cat.categoryId ?? cat.categoryName; let idx = $index) {
+                  <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <span class="font-semibold text-slate-800 dark:text-slate-100">
+                        {{ cat.categoryName }}
+                        <span class="text-slate-400 font-normal">
+                          ({{ formatNumber(cat.productsCount) }} prod.)
+                        </span>
+                      </span>
+                      <span class="text-slate-900 dark:text-white font-semibold">
+                        {{ cat.sharePct.toFixed(1) }}% • {{ formatNumber(cat.unitsAvailable) }} uds •
+                        {{ formatHnl(cat.commercialValue) }}
+                      </span>
+                    </div>
+                    <div class="dash-progress-track">
+                      <div
+                        class="h-full rounded-full transition-all duration-300 {{ getCategoryBarClass(idx) }}"
+                        [style.width.%]="cat.sharePct > 100 ? 100 : cat.sharePct"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Quick Actions Toolbar -->
+          <div class="dash-card-panel">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white mb-3">
+              Acciones Rápidas del Personal
             </h2>
-            <mat-icon class="text-amber-500 dark:text-amber-400">warning_amber</mat-icon>
-          </div>
+            <div class="flex flex-wrap gap-3">
+              <button
+                *hasPermission="'SALES_CREATE'"
+                mat-flat-button
+                color="primary"
+                type="button"
+                (click)="navigateToRoute('/admin/sales/register')"
+                class="dash-action-btn-primary"
+              >
+                <mat-icon>add_shopping_cart</mat-icon>
+                <span>Registrar Venta</span>
+              </button>
 
-          <div class="space-y-3">
-            <div class="dash-alert-item-danger">
-              <mat-icon class="text-danger flex-shrink-0 text-lg mt-0.5">error_outline</mat-icon>
-              <div>
-                <p class="font-semibold text-slate-900 dark:text-white">iPhone 15 Pro Max 256GB</p>
-                <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">0 unidades disponibles • Agotado en almacén principal</p>
-              </div>
-            </div>
+              <button
+                *hasPermission="'PRODUCT_CREATE'"
+                mat-stroked-button
+                type="button"
+                (click)="navigateToRoute('/admin/inventory/products/new')"
+                class="dash-action-btn-outline"
+              >
+                <mat-icon>add_box</mat-icon>
+                <span>Nuevo Producto</span>
+              </button>
 
-            <div class="dash-alert-item-warning">
-              <mat-icon class="text-warning flex-shrink-0 text-lg mt-0.5">warning</mat-icon>
-              <div>
-                <p class="font-semibold text-slate-900 dark:text-white">Cargador Rápido 35W USB-C</p>
-                <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">2 unidades disponibles • Nivel mínimo alcanzado</p>
-              </div>
-            </div>
+              <button
+                *hasPermission="'ORDER_VIEW'"
+                mat-stroked-button
+                type="button"
+                (click)="navigateToRoute('/admin/orders/list')"
+                class="dash-action-btn-outline"
+              >
+                <mat-icon>visibility</mat-icon>
+                <span>Ver Pedidos</span>
+              </button>
 
-            <div class="dash-alert-item-warning">
-              <mat-icon class="text-warning flex-shrink-0 text-lg mt-0.5">warning</mat-icon>
-              <div>
-                <p class="font-semibold text-slate-900 dark:text-white">Samsung Galaxy S24 Ultra</p>
-                <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">1 unidad disponible • Últimas existencias</p>
-              </div>
+              <button
+                *hasPermission="'REPORT_VIEW'"
+                mat-stroked-button
+                type="button"
+                (click)="navigateToRoute('/admin/reports/inventory')"
+                class="dash-action-btn-outline"
+              >
+                <mat-icon>assessment</mat-icon>
+                <span>Ver Reportes</span>
+              </button>
             </div>
           </div>
         </div>
 
-        <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">
-            Regla de dominio: Las alertas se calculan con el stock agregado de todos los almacenes activos.
-          </p>
+        <!-- Prioritized Inventory Alerts (col-span-1) -->
+        <div class="space-y-6">
+          <div class="dash-card-panel h-full flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2 gap-2">
+                <div>
+                  <h2 class="dash-panel-title">
+                    Alertas de Inventario
+                  </h2>
+                  <p class="dash-panel-subtitle">
+                    {{ formatNumber(sum.kpis.totalAlertsCount) }} alertas activas priorizadas
+                  </p>
+                </div>
+                <mat-icon class="text-amber-500 dark:text-amber-400">warning_amber</mat-icon>
+              </div>
+
+              <!-- Threshold badges from Settings -->
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  Umbral stock bajo: ≤ {{ sum.thresholds.lowStockThreshold }} uds
+                </span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  Sin movimiento: ≥ {{ sum.thresholds.noMovementThresholdDays }} días
+                </span>
+              </div>
+
+              @if (prioritizedAlerts().length === 0) {
+                <div class="py-8 text-center rounded-xl bg-emerald-500/5 border border-emerald-500/20 px-4">
+                  <mat-icon class="text-emerald-500 text-3xl mb-1">verified</mat-icon>
+                  <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    Inventario saludable
+                  </p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Todos los productos cumplen con los umbrales configurados.
+                  </p>
+                </div>
+              } @else {
+                <div class="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+                  @for (alert of prioritizedAlerts(); track alert.productId + alert.type) {
+                    <button
+                      type="button"
+                      (click)="navigateToAlert(alert)"
+                      class="{{ getAlertContainerClass(alert.severity) }} w-full text-left cursor-pointer transition-all hover:brightness-95 dark:hover:brightness-110"
+                    >
+                      <mat-icon
+                        class="flex-shrink-0 text-lg mt-0.5"
+                        [class.text-danger]="alert.severity === 'danger'"
+                        [class.text-warning]="alert.severity === 'warning'"
+                        [class.text-sky-500]="alert.severity === 'info'"
+                      >
+                        {{ getAlertIcon(alert.severity) }}
+                      </mat-icon>
+
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <p class="font-semibold text-slate-900 dark:text-white truncate">
+                            {{ alert.productName }}
+                          </p>
+                          <span
+                            class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase shrink-0"
+                            [class.bg-danger/20]="alert.severity === 'danger'"
+                            [class.text-danger]="alert.severity === 'danger'"
+                            [class.bg-warning/20]="alert.severity === 'warning'"
+                            [class.text-amber-700]="alert.severity === 'warning'"
+                            [class.dark:text-amber-300]="alert.severity === 'warning'"
+                            [class.bg-sky-500/15]="alert.severity === 'info'"
+                            [class.text-sky-700]="alert.severity === 'info'"
+                            [class.dark:text-sky-300]="alert.severity === 'info'"
+                          >
+                            {{ getAlertBadgeLabel(alert.type) }}
+                          </span>
+                        </div>
+                        <p class="text-slate-600 dark:text-slate-300 text-[11px] mt-0.5">
+                          {{ alert.sku }} • {{ alert.message }}
+                        </p>
+                      </div>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-800">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                Haz clic en una alerta para inspeccionar el detalle en Reportes con filtro aplicado.
+              </p>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
+    }
+
+    <!-- ===================================================================== -->
+    <!-- MÉTRICAS E INDICADORES ESTRATÉGICOS                                   -->
+    <!-- ===================================================================== -->
+    <section aria-label="Métricas e Indicadores Estratégicos" class="space-y-6 pt-2">
+      <div class="dash-card-panel space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="dash-panel-title">Métricas e Indicadores Estratégicos</h2>
+            <p class="dash-panel-subtitle">
+              Análisis histórico de ventas confirmadas, canales, marcas y rotación de productos
+            </p>
+          </div>
+
+          <!-- Export buttons -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="exportMetrics('xlsx')"
+              [disabled]="isExportingFormat() !== null"
+              class="dash-export-btn"
+            >
+              @if (isExportingFormat() === 'xlsx') {
+                <mat-spinner diameter="16"></mat-spinner>
+              } @else {
+                <mat-icon class="text-emerald-600 dark:text-emerald-400">table_chart</mat-icon>
+              }
+              <span>Exportar Excel</span>
+            </button>
+
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="exportMetrics('pdf')"
+              [disabled]="isExportingFormat() !== null"
+              class="dash-export-btn"
+            >
+              @if (isExportingFormat() === 'pdf') {
+                <mat-spinner diameter="16"></mat-spinner>
+              } @else {
+                <mat-icon class="text-rose-600 dark:text-rose-400">picture_as_pdf</mat-icon>
+              }
+              <span>Exportar PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Date presets + custom range -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex flex-wrap items-center gap-1.5">
+            @for (preset of datePresets; track preset.id) {
+              <button
+                type="button"
+                (click)="selectDatePreset(preset.id)"
+                class="dash-preset-btn"
+                [class.bg-primary]="activePreset() === preset.id"
+                [class.text-on-primary]="activePreset() === preset.id"
+                [class.border-primary]="activePreset() === preset.id"
+              >
+                {{ preset.label }}
+              </button>
+            }
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <span>Desde:</span>
+              <input
+                type="date"
+                [ngModel]="dateFrom()"
+                (ngModelChange)="onDateRangeChange('from', $event)"
+                class="dash-date-input"
+                aria-label="Fecha desde"
+              />
+            </label>
+            <label class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+              <span>Hasta:</span>
+              <input
+                type="date"
+                [ngModel]="dateTo()"
+                (ngModelChange)="onDateRangeChange('to', $event)"
+                class="dash-date-input"
+                aria-label="Fecha hasta"
+              />
+            </label>
+          </div>
+        </div>
+
+        <!-- Multi-select filters (Channel, Category, Brand) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full text-xs">
+            <mat-label>Canales de venta</mat-label>
+            <mat-select
+              multiple
+              [value]="selectedChannelIds()"
+              (selectionChange)="onMultiFilterChange('channels', $event.value)"
+            >
+              @for (ch of channels(); track ch.id) {
+                <mat-option [value]="ch.id">{{ ch.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full text-xs">
+            <mat-label>Categorías</mat-label>
+            <mat-select
+              multiple
+              [value]="selectedCategoryIds()"
+              (selectionChange)="onMultiFilterChange('categories', $event.value)"
+            >
+              @for (cat of categories(); track cat.id) {
+                <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="w-full text-xs">
+            <mat-label>Marcas</mat-label>
+            <mat-select
+              multiple
+              [value]="selectedBrandIds()"
+              (selectionChange)="onMultiFilterChange('brands', $event.value)"
+            >
+              @for (br of brands(); track br.id) {
+                <mat-option [value]="br.id">{{ br.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <div class="flex items-center justify-end gap-2">
+            @if (isFilteringMetrics()) {
+              <mat-spinner diameter="20"></mat-spinner>
+            }
+            @if (hasActiveFilters()) {
+              <button
+                mat-stroked-button
+                type="button"
+                (click)="clearFilters()"
+                class="rounded-xl text-xs h-10"
+              >
+                <mat-icon class="text-base">filter_alt_off</mat-icon>
+                <span>Limpiar filtros</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (metricsErrorMessage()) {
+          <div class="p-3 rounded-xl bg-danger/10 border border-danger/25 text-xs text-danger flex items-center gap-2">
+            <mat-icon class="text-base">error_outline</mat-icon>
+            <span>{{ metricsErrorMessage() }}</span>
+          </div>
+        }
+
+        <!-- Period Totals Strip -->
+        @if (metrics(); as met) {
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2">
+            <div class="dash-mini-stat">
+              <span class="dash-mini-stat-label">Ventas</span>
+              <strong class="dash-mini-stat-value">{{ formatNumber(met.totals.salesCount) }}</strong>
+            </div>
+            <div class="dash-mini-stat">
+              <span class="dash-mini-stat-label">Unidades</span>
+              <strong class="dash-mini-stat-value">{{ formatNumber(met.totals.unitsSold) }}</strong>
+            </div>
+            <div class="dash-mini-stat">
+              <span class="dash-mini-stat-label">Ingresos</span>
+              <strong class="dash-mini-stat-value text-primary">{{ formatHnl(met.totals.revenue) }}</strong>
+            </div>
+            <div class="dash-mini-stat">
+              <span class="dash-mini-stat-label">Utilidad Bruta</span>
+              <strong class="dash-mini-stat-value text-emerald-600 dark:text-emerald-400">
+                {{ formatHnl(met.totals.profit) }}
+              </strong>
+            </div>
+            <div class="dash-mini-stat col-span-2 sm:col-span-1">
+              <span class="dash-mini-stat-label">Ticket Promedio</span>
+              <strong class="dash-mini-stat-value">{{ formatHnl(met.totals.avgTicket) }}</strong>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (metrics(); as met) {
+        <!-- Charts Row: Monthly Trend SVG + Channel Share Donut SVG -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Monthly Trend Chart (2 cols) -->
+          <div class="lg:col-span-2 dash-card-panel">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                  Tendencia Mensual de Ingresos y Utilidad
+                </h3>
+                <p class="dash-panel-subtitle">
+                  Comportamiento mensual de ventas confirmadas
+                </p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-primary inline-block"></span>
+                  Ingresos
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>
+                  Utilidad
+                </span>
+              </div>
+            </div>
+
+            @if (!hasTrendSales()) {
+              <div class="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                Sin ventas confirmadas para graficar la tendencia en el rango seleccionado.
+              </div>
+            } @else {
+              <div class="w-full overflow-x-auto">
+                <svg
+                  viewBox="0 0 600 200"
+                  class="w-full min-w-[420px] h-52 select-none"
+                  role="img"
+                  aria-label="Gráfico de tendencia mensual de ingresos y utilidad"
+                >
+                  <!-- Baseline grid lines -->
+                  <line x1="0" y1="16" x2="600" y2="16" class="stroke-slate-200 dark:stroke-slate-800" stroke-dasharray="3 3" />
+                  <line x1="0" y1="90" x2="600" y2="90" class="stroke-slate-200 dark:stroke-slate-800" stroke-dasharray="3 3" />
+                  <line x1="0" y1="164" x2="600" y2="164" class="stroke-slate-300 dark:stroke-slate-700" />
+
+                  @for (bar of trendBars(); track bar.month) {
+                    <g>
+                      <title>{{ bar.label }}: Ingresos {{ formatHnl(bar.revenue) }} | Utilidad {{ formatHnl(bar.profit) }} ({{ bar.salesCount }} ventas)</title>
+                      <rect
+                        [attr.x]="bar.x"
+                        [attr.y]="bar.revenueY"
+                        [attr.width]="bar.width * 0.62"
+                        [attr.height]="bar.revenueHeight"
+                        rx="3"
+                        class="fill-primary/90 hover:fill-primary transition-all"
+                      />
+                      <rect
+                        [attr.x]="bar.x + bar.width * 0.66"
+                        [attr.y]="bar.profitY"
+                        [attr.width]="bar.width * 0.34"
+                        [attr.height]="bar.profitHeight"
+                        rx="3"
+                        class="fill-emerald-500/90 hover:fill-emerald-500 transition-all"
+                      />
+                      <text
+                        [attr.x]="bar.x + bar.width / 2"
+                        y="184"
+                        text-anchor="middle"
+                        class="fill-slate-500 dark:fill-slate-400 text-[10px]"
+                      >
+                        {{ bar.label }}
+                      </text>
+                    </g>
+                  }
+                </svg>
+              </div>
+            }
+          </div>
+
+          <!-- Channel Share Donut SVG (1 col) -->
+          <div class="dash-card-panel">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">
+              Participación por Canal
+            </h3>
+            <p class="dash-panel-subtitle mb-4">
+              Distribución de ingresos por canal de venta
+            </p>
+
+            @if (channelDonutSlices().length === 0) {
+              <div class="py-12 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                Sin ventas por canal en este período.
+              </div>
+            } @else {
+              <div class="flex flex-col items-center gap-4">
+                <div class="relative w-36 h-36">
+                  <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" role="img" aria-label="Participación por canal">
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="40"
+                      fill="transparent"
+                      stroke-width="14"
+                      class="stroke-slate-100 dark:stroke-slate-800"
+                    />
+                    @for (slice of channelDonutSlices(); track slice.channelId) {
+                      <circle
+                        cx="50"
+                        cy="50"
+                        r="40"
+                        fill="transparent"
+                        stroke-width="14"
+                        [attr.stroke]="slice.color"
+                        [attr.stroke-dasharray]="slice.strokeDasharray"
+                        [attr.stroke-dashoffset]="slice.strokeDashoffset"
+                      >
+                        <title>{{ slice.channelName }}: {{ slice.sharePct.toFixed(1) }}% ({{ formatHnl(slice.revenue) }})</title>
+                      </circle>
+                    }
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                    <span class="text-[10px] text-slate-400 uppercase font-semibold">Canales</span>
+                    <span class="text-sm font-bold text-slate-900 dark:text-white">
+                      {{ channelDonutSlices().length }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="w-full space-y-2">
+                  @for (slice of channelDonutSlices(); track slice.channelId) {
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span
+                          class="w-2.5 h-2.5 rounded-full shrink-0"
+                          [style.background-color]="slice.color"
+                        ></span>
+                        <span class="truncate text-slate-700 dark:text-slate-200 font-medium">
+                          {{ slice.channelName }}
+                        </span>
+                        @if (!slice.isActive) {
+                          <span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-500">
+                            Inactivo
+                          </span>
+                        }
+                      </div>
+                      <span class="font-semibold text-slate-900 dark:text-white shrink-0">
+                        {{ slice.sharePct.toFixed(1) }}% • {{ formatHnl(slice.revenue) }}
+                      </span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Top Brands + Product Rankings -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Marcas Más Vendidas (1 col) -->
+          <div class="dash-card-panel">
+            <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">
+              Marcas Más Vendidas
+            </h3>
+            <p class="dash-panel-subtitle mb-4">
+              Participación de ingresos por marca
+            </p>
+
+            @if (met.topBrands.length === 0) {
+              <div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                Sin ventas por marca en el período seleccionado.
+              </div>
+            } @else {
+              <div class="space-y-3.5">
+                @for (brand of met.topBrands; track brand.brandId ?? brand.brandName) {
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                      <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        {{ brand.brandName }}
+                      </span>
+                      <span class="text-slate-600 dark:text-slate-300 shrink-0">
+                        {{ formatNumber(brand.unitsSold) }} uds • {{ formatHnl(brand.revenue) }}
+                      </span>
+                    </div>
+                    <div class="dash-progress-track">
+                      <div
+                        class="h-full bg-primary rounded-full"
+                        [style.width.%]="brand.sharePct > 100 ? 100 : brand.sharePct"
+                      ></div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Top / Least Selling / No Movement Products (2 cols) -->
+          <div class="lg:col-span-2 dash-card-panel space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">
+                  Desempeño de Productos
+                </h3>
+                <p class="dash-panel-subtitle">
+                  Ranking comercial y productos sin rotación en el período
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  (click)="setProductTab('top')"
+                  class="dash-preset-btn"
+                  [class.bg-primary]="activeProductTab() === 'top'"
+                  [class.text-on-primary]="activeProductTab() === 'top'"
+                  [class.border-primary]="activeProductTab() === 'top'"
+                >
+                  Más vendidos ({{ met.topSellingProducts.length }})
+                </button>
+                <button
+                  type="button"
+                  (click)="setProductTab('least')"
+                  class="dash-preset-btn"
+                  [class.bg-primary]="activeProductTab() === 'least'"
+                  [class.text-on-primary]="activeProductTab() === 'least'"
+                  [class.border-primary]="activeProductTab() === 'least'"
+                >
+                  Menos vendidos ({{ met.leastSellingProducts.length }})
+                </button>
+                <button
+                  type="button"
+                  (click)="setProductTab('no_movement')"
+                  class="dash-preset-btn"
+                  [class.bg-primary]="activeProductTab() === 'no_movement'"
+                  [class.text-on-primary]="activeProductTab() === 'no_movement'"
+                  [class.border-primary]="activeProductTab() === 'no_movement'"
+                >
+                  Sin movimiento ({{ met.noMovementProducts.length }})
+                </button>
+              </div>
+            </div>
+
+            @if (activeProductTab() === 'top') {
+              @if (met.topSellingProducts.length === 0) {
+                <div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                  No hay productos vendidos en el período seleccionado.
+                </div>
+              } @else {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[11px]">
+                        <th class="py-2 pr-3">Producto</th>
+                        <th class="py-2 px-3 text-right">Unidades</th>
+                        <th class="py-2 px-3 text-right">Ingresos</th>
+                        <th class="py-2 px-3 text-right">Utilidad</th>
+                        <th class="py-2 pl-3 text-right">Stock</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                      @for (item of met.topSellingProducts; track item.productId) {
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                          <td class="py-2.5 pr-3">
+                            <p class="font-semibold text-slate-900 dark:text-white">{{ item.productName }}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ item.sku }}</p>
+                          </td>
+                          <td class="py-2.5 px-3 text-right font-semibold text-slate-800 dark:text-slate-200">
+                            {{ formatNumber(item.unitsSold) }}
+                          </td>
+                          <td class="py-2.5 px-3 text-right font-semibold text-slate-900 dark:text-white">
+                            {{ formatHnl(item.revenue) }}
+                          </td>
+                          <td class="py-2.5 px-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                            {{ formatHnl(item.profit) }}
+                          </td>
+                          <td class="py-2.5 pl-3 text-right text-slate-600 dark:text-slate-300">
+                            {{ formatNumber(item.stockAvailable) }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+
+            @if (activeProductTab() === 'least') {
+              @if (met.leastSellingProducts.length === 0) {
+                <div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                  No hay registros de productos menos vendidos para los filtros aplicados.
+                </div>
+              } @else {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[11px]">
+                        <th class="py-2 pr-3">Producto</th>
+                        <th class="py-2 px-3 text-right">Unidades</th>
+                        <th class="py-2 px-3 text-right">Ingresos</th>
+                        <th class="py-2 pl-3 text-right">Stock</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                      @for (item of met.leastSellingProducts; track item.productId) {
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                          <td class="py-2.5 pr-3">
+                            <p class="font-semibold text-slate-900 dark:text-white">{{ item.productName }}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ item.sku }}</p>
+                          </td>
+                          <td class="py-2.5 px-3 text-right font-semibold text-slate-800 dark:text-slate-200">
+                            {{ formatNumber(item.unitsSold) }}
+                          </td>
+                          <td class="py-2.5 px-3 text-right font-semibold text-slate-900 dark:text-white">
+                            {{ formatHnl(item.revenue) }}
+                          </td>
+                          <td class="py-2.5 pl-3 text-right text-slate-600 dark:text-slate-300">
+                            {{ formatNumber(item.stockAvailable) }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+
+            @if (activeProductTab() === 'no_movement') {
+              @if (met.noMovementProducts.length === 0) {
+                <div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                  Todos los productos filtrados tuvieron movimiento dentro del umbral de
+                  {{ met.thresholds.noMovementThresholdDays }} días.
+                </div>
+              } @else {
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead>
+                      <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[11px]">
+                        <th class="py-2 pr-3">Producto</th>
+                        <th class="py-2 px-3 text-right">Stock</th>
+                        <th class="py-2 px-3 text-right">Valor Costo</th>
+                        <th class="py-2 pl-3 text-right">Días sin venta</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                      @for (item of met.noMovementProducts; track item.productId) {
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                          <td class="py-2.5 pr-3">
+                            <p class="font-semibold text-slate-900 dark:text-white">{{ item.productName }}</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ item.sku }}</p>
+                          </td>
+                          <td class="py-2.5 px-3 text-right font-semibold text-slate-800 dark:text-slate-200">
+                            {{ formatNumber(item.stockAvailable) }}
+                          </td>
+                          <td class="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300">
+                            {{ formatHnl(item.costValue) }}
+                          </td>
+                          <td class="py-2.5 pl-3 text-right font-semibold text-amber-600 dark:text-amber-400">
+                            {{ item.daysWithoutMovement !== null ? item.daysWithoutMovement + ' d' : 'Sin ventas' }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      }
+    </section>
+  </ng-container>
 </div>

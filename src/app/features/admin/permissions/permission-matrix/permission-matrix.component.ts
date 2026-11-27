@@ -262,6 +262,8 @@ export class PermissionMatrixComponent implements OnInit {
     if (c.includes('INVENTOR') || c.includes('WAREHOUSE') || c.includes('LOT')) return 'warehouse';
     if (c.includes('SALE') || c.includes('ORDER')) return 'shopping_cart';
     if (c.includes('REPORT')) return 'bar_chart';
+    if (c.includes('ATTRIBUTE')) return 'tune';
+    if (c.includes('MOVEMENT')) return 'swap_horiz';
     return 'folder';
   }
 

@@ -1,0 +1,193 @@
+<div
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="warehouse-dialog-title"
+  class="warehouse-form-dialog p-6 bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full"
+>
+  <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div class="flex-1 space-y-1">
+      <h2 id="warehouse-dialog-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+        {{ isEdit ? 'Editar Almacén' : 'Nuevo Almacén' }}
+      </h2>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+        @if (isEdit) {
+          Actualiza la ubicación física, dirección o configuración operativa del almacén.
+        } @else {
+          Registra una nueva bodega o punto de resguardo de mercadería en el inventario.
+        }
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="onCancel()"
+      [disabled]="isSubmitting()"
+      aria-label="Cerrar modal"
+      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span class="mat-icon text-lg select-none leading-none" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <!-- Banner de error general del servidor -->
+  @if (serverErrorMessage()) {
+    <div
+      role="alert"
+      class="mt-4 p-3 rounded-xl bg-danger-50 dark:bg-danger-950/30 border border-danger-200 dark:border-danger-800/40 text-danger-700 dark:text-danger-300 text-xs flex items-center gap-2"
+    >
+      <span class="mat-icon text-base select-none flex-shrink-0" aria-hidden="true">error_outline</span>
+      <span>{{ serverErrorMessage() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-5 space-y-4">
+    <!-- Nombre -->
+    <div>
+      <label for="warehouse-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+        Nombre del almacén <span class="text-danger">*</span>
+      </label>
+      <input
+        id="warehouse-name"
+        type="text"
+        formControlName="name"
+        maxlength="100"
+        placeholder="Ej. Bodega Central Tegucigalpa"
+        [attr.aria-invalid]="form.controls.name.invalid && form.controls.name.touched"
+        [attr.aria-describedby]="form.controls.name.invalid && form.controls.name.touched ? 'warehouse-name-error' : null"
+        class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:bg-white dark:focus-visible:bg-slate-900 transition-all placeholder:text-slate-400"
+        [class.border-danger]="form.controls.name.invalid && form.controls.name.touched"
+      />
+      @if (form.controls.name.touched && form.controls.name.errors) {
+        <p id="warehouse-name-error" class="text-xs text-danger mt-1" role="alert">
+          @if (form.controls.name.hasError('required')) {
+            El nombre del almacén es obligatorio.
+          } @else if (form.controls.name.hasError('minlength')) {
+            Debe tener al menos 2 caracteres.
+          } @else if (form.controls.name.hasError('maxlength')) {
+            No puede exceder los 100 caracteres.
+          } @else if (form.controls.name.hasError('duplicated')) {
+            {{ form.controls.name.getError('duplicated') }}
+          }
+        </p>
+      }
+    </div>
+
+    <!-- Dirección -->
+    <div>
+      <label for="warehouse-address" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+        Dirección física <span class="text-slate-400 font-normal">(opcional)</span>
+      </label>
+      <textarea
+        id="warehouse-address"
+        rows="2"
+        formControlName="address"
+        maxlength="255"
+        placeholder="Ej. Blvd. Suyapa, contiguo a..."
+        [attr.aria-invalid]="form.controls.address.invalid && form.controls.address.touched"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:bg-white dark:focus-visible:bg-slate-900 transition-all placeholder:text-slate-400 resize-none"
+      ></textarea>
+      <div class="flex items-center justify-between mt-1">
+        @if (form.controls.address.touched && form.controls.address.hasError('maxlength')) {
+          <p class="text-xs text-danger" role="alert">La dirección no puede exceder los 255 caracteres.</p>
+        } @else {
+          <p class="text-[11px] text-slate-400">
+            @if (isEdit) {
+              Deja este campo vacío para limpiar la dirección registrada.
+            } @else {
+              Referencia física o ubicación de la bodega.
+            }
+          </p>
+        }
+        <span class="text-[11px] text-slate-400 tabular-nums">
+          {{ (form.controls.address.value || '').length }}/255
+        </span>
+      </div>
+    </div>
+
+    <!-- Switch Almacén Principal -->
+    <div class="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+      <label class="flex items-start justify-between gap-3 cursor-pointer" [class.cursor-not-allowed]="isMainLocked">
+        <div class="space-y-0.5">
+          <div class="flex items-center gap-1.5">
+            <span class="mat-icon text-base text-primary select-none" aria-hidden="true">star</span>
+            <span class="text-xs font-bold text-slate-800 dark:text-slate-100">
+              Designar como almacén principal
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            @if (isFirstWarehouse) {
+              Al ser el primer almacén del sistema, se marcará obligatoriamente como principal y activo.
+            } @else if (isEdit && isCurrentlyMain) {
+              Para cambiar el almacén principal, designe otro almacén activo como principal.
+            } @else {
+              El almacén principal debe estar activo; al activarlo se reasignará desde el principal anterior.
+            }
+          </p>
+        </div>
+
+        <input
+          id="warehouse-is-main"
+          type="checkbox"
+          formControlName="isMain"
+          class="mt-0.5 h-5 w-5 rounded border-slate-300 text-primary focus:ring-primary cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        />
+      </label>
+    </div>
+
+    <!-- Estado operativo -->
+    <div>
+      <label for="warehouse-status" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+        Estado operativo <span class="text-danger">*</span>
+      </label>
+      <select
+        id="warehouse-status"
+        formControlName="statusCode"
+        class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        @for (status of statuses(); track status.code) {
+          <option [value]="status.code" [disabled]="isStatusOptionDisabled(status.code)">
+            {{ getStatusLabel(status) }}
+            @if (status.code === 'closed' && isEdit && hasStock()) {
+              (Requiere stock = 0)
+            }
+          </option>
+        }
+      </select>
+      @if (isMainChecked()) {
+        <p class="text-[11px] text-primary-700 dark:text-primary-300 mt-1">
+          El almacén principal permanece obligatoriamente en estado Activo.
+        </p>
+      } @else if (isEdit && hasStock()) {
+        <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+          Este almacén posee existencias en inventario; no puede pasar a Cerrado hasta vaciar el stock.
+        </p>
+      }
+    </div>
+
+    <!-- Botones de Acción -->
+    <div class="mt-6 flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        [disabled]="isSubmitting()"
+        class="inline-flex items-center justify-center px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 cursor-pointer disabled:opacity-50"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        [disabled]="form.invalid || isSubmitting()"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl bg-primary hover:bg-primary-700 text-on-primary disabled:opacity-50 disabled:cursor-not-allowed shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900 cursor-pointer"
+      >
+        @if (isSubmitting()) {
+          <span class="w-4 h-4 border-2 border-current/30 border-t-current rounded-full animate-spin" aria-hidden="true"></span>
+          <span>Guardando...</span>
+        } @else {
+          <span class="mat-icon text-lg select-none" aria-hidden="true">{{ isEdit ? 'save' : 'add' }}</span>
+          <span>{{ isEdit ? 'Guardar Cambios' : 'Crear Almacén' }}</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

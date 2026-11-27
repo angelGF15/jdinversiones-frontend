@@ -1,0 +1,348 @@
+<div
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="customer-form-title"
+  class="customer-form-dialog p-5 sm:p-6 bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+>
+  <!-- Header -->
+  <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div class="flex-1 space-y-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center flex-shrink-0">
+          <span class="mat-icon text-lg select-none" aria-hidden="true">
+            {{ isEditMode ? 'edit_note' : 'person_add' }}
+          </span>
+        </div>
+        <h2 id="customer-form-title" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">
+          {{ isEditMode ? 'Editar Cliente' : 'Nuevo Cliente' }}
+        </h2>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        {{
+          isEditMode
+            ? 'Actualiza los datos personales, fiscales o de contacto del cliente.'
+            : 'Registra una persona natural o jurídica en la cartera de clientes.'
+        }}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="onCancel()"
+      [disabled]="isSubmitting()"
+      aria-label="Cerrar diálogo de cliente"
+      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span class="mat-icon text-lg select-none leading-none" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <!-- Aviso de entidad vinculada a usuario del sistema -->
+  @if (isLinkedToUser) {
+    <div
+      class="mt-4 p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/50 text-sky-800 dark:text-sky-200 text-xs flex items-start gap-2.5"
+    >
+      <span class="mat-icon text-base text-sky-600 dark:text-sky-400 select-none flex-shrink-0 mt-0.5" aria-hidden="true">
+        verified_user
+      </span>
+      <p class="leading-relaxed">
+        <strong>Cuenta vinculada a usuario del sistema:</strong> Este correo pertenece a un usuario administrativo y solo puede modificarse desde Administración → Usuarios.
+      </p>
+    </div>
+  }
+
+  <!-- Banner de error del servidor -->
+  @if (serverErrorMessage()) {
+    <div
+      role="alert"
+      class="mt-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5"
+    >
+      <span class="mat-icon text-base select-none flex-shrink-0 mt-0.5" aria-hidden="true">error_outline</span>
+      <span class="font-medium leading-relaxed">{{ serverErrorMessage() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-4 space-y-5">
+    <!-- Tipo de Entidad -->
+    <div>
+      <label class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-2">
+        Tipo de entidad <span class="text-red-500">*</span>
+      </label>
+
+      @if (entityTypes().length > 0) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          @for (et of entityTypes(); track et.id) {
+            @let isSelected = form.controls.entityTypeId.value === et.id;
+            <button
+              type="button"
+              (click)="selectEntityType(et.id)"
+              [attr.aria-pressed]="isSelected"
+              [class]="
+                isSelected
+                  ? 'border-primary bg-primary/10 text-primary-900 dark:text-primary-100 ring-1 ring-primary/30'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+              "
+              class="flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-xl border text-left text-xs sm:text-sm font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span class="mat-icon text-lg select-none" aria-hidden="true">
+                {{ et.name.toLowerCase() === 'juridica' ? 'business' : 'person' }}
+              </span>
+              <span>{{ getEntityLabel(et.name) }}</span>
+            </button>
+          }
+        </div>
+      } @else {
+        <div class="h-11 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+      }
+    </div>
+
+    <!-- Datos de Persona Jurídica / Natural -->
+    @if (selectedEntityKind() === 'juridica') {
+      <div>
+        <label for="customer-business-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+          Razón Social <span class="text-red-500">*</span>
+        </label>
+        <input
+          id="customer-business-name"
+          type="text"
+          formControlName="businessName"
+          maxlength="150"
+          placeholder="Ej. Inversiones del Norte S.A."
+          class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          [class.border-red-500]="form.controls.businessName.invalid && form.controls.businessName.touched"
+        />
+        @if (form.controls.businessName.touched && form.controls.businessName.hasError('required')) {
+          <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+            La razón social es obligatoria para persona jurídica.
+          </p>
+        }
+      </div>
+    }
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div>
+        <label for="customer-first-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+          {{ selectedEntityKind() === 'juridica' ? 'Nombre contacto (opcional)' : 'Nombre(s)' }}
+          @if (selectedEntityKind() === 'natural') {
+            <span class="text-red-500">*</span>
+          }
+        </label>
+        <input
+          id="customer-first-name"
+          type="text"
+          formControlName="firstName"
+          maxlength="80"
+          placeholder="Ej. María"
+          class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          [class.border-red-500]="form.controls.firstName.invalid && form.controls.firstName.touched"
+        />
+        @if (form.controls.firstName.touched && form.controls.firstName.hasError('required')) {
+          <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+            El nombre es obligatorio para persona natural.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="customer-last-name" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+          {{ selectedEntityKind() === 'juridica' ? 'Apellido contacto (opcional)' : 'Apellido(s)' }}
+          @if (selectedEntityKind() === 'natural') {
+            <span class="text-red-500">*</span>
+          }
+        </label>
+        <input
+          id="customer-last-name"
+          type="text"
+          formControlName="lastName"
+          maxlength="80"
+          placeholder="Ej. Fernández"
+          class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          [class.border-red-500]="form.controls.lastName.invalid && form.controls.lastName.touched"
+        />
+        @if (form.controls.lastName.touched && form.controls.lastName.hasError('required')) {
+          <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+            El apellido es obligatorio para persona natural.
+          </p>
+        }
+      </div>
+    </div>
+
+    <!-- Identificación -->
+    <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/30 border border-slate-200/70 dark:border-slate-800 space-y-3">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        Identificación fiscal / personal
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label for="customer-doc-type" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+            Tipo de documento
+          </label>
+          <select
+            id="customer-doc-type"
+            formControlName="documentTypeId"
+            class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            [class.border-red-500]="form.hasError('documentTypeRequired') && (form.controls.documentNumber.touched || form.controls.documentTypeId.touched)"
+          >
+            <option value="">Sin documento</option>
+            @for (dt of documentTypes(); track dt.id) {
+              <option [value]="dt.id">{{ dt.code }} — {{ dt.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div>
+          <label for="customer-doc-number" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+            Número de documento
+          </label>
+          <input
+            id="customer-doc-number"
+            type="text"
+            formControlName="documentNumber"
+            maxlength="50"
+            placeholder="Ej. 0801-1995-12345"
+            class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            [class.border-red-500]="conflictTarget() === 'document'"
+          />
+          @if (conflictTarget() === 'document') {
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+              Este número de documento ya está registrado en otro cliente.
+            </p>
+          }
+        </div>
+      </div>
+
+      @if (form.hasError('documentTypeRequired') && (form.controls.documentNumber.touched || form.controls.documentTypeId.touched)) {
+        <p class="text-xs text-red-600 dark:text-red-400" role="alert">
+          Selecciona un tipo de documento cuando ingresas un número de identificación.
+        </p>
+      }
+    </div>
+
+    <!-- Contacto -->
+    <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/30 border border-slate-200/70 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+          Información de contacto
+        </h3>
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">
+          Al menos correo o teléfono obligatorio
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div>
+          <label for="customer-email" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+            Correo electrónico
+          </label>
+          <input
+            id="customer-email"
+            type="email"
+            formControlName="email"
+            maxlength="150"
+            placeholder="cliente@correo.com"
+            class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60 disabled:cursor-not-allowed"
+            [class.border-red-500]="
+              (form.controls.email.invalid && form.controls.email.touched) ||
+              conflictTarget() === 'email'
+            "
+          />
+          @if (form.controls.email.touched && form.controls.email.hasError('email')) {
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+              Ingresa un correo electrónico válido.
+            </p>
+          }
+          @if (conflictTarget() === 'email') {
+            <p class="text-xs text-red-600 dark:text-red-400 mt-1" role="alert">
+              Este correo electrónico ya está asociado a otro cliente o entidad.
+            </p>
+          }
+        </div>
+
+        <div>
+          <label for="customer-phone" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+            Teléfono / WhatsApp
+          </label>
+          <input
+            id="customer-phone"
+            type="tel"
+            formControlName="phone"
+            maxlength="30"
+            placeholder="+504 9999-0000"
+            class="w-full px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          />
+        </div>
+      </div>
+
+      @if (form.hasError('contactRequired') && (form.controls.email.touched || form.controls.phone.touched)) {
+        <p class="text-xs text-red-600 dark:text-red-400" role="alert">
+          Debes proporcionar al menos un correo electrónico o un teléfono de contacto.
+        </p>
+      }
+    </div>
+
+    <!-- Estado inicial (solo en creación) y Notas -->
+    <div class="grid grid-cols-1 gap-3.5">
+      @if (!isEditMode) {
+        <div>
+          <label for="customer-status" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+            Estado inicial
+          </label>
+          <select
+            id="customer-status"
+            formControlName="statusCode"
+            class="w-full sm:w-64 px-3.5 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            @for (st of statuses(); track st.code) {
+              <option [value]="st.code">{{ st.name }}</option>
+            }
+          </select>
+        </div>
+      }
+
+      <div>
+        <label for="customer-notes" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1.5">
+          Observaciones internas <span class="text-slate-400 font-normal">(opcional)</span>
+        </label>
+        <textarea
+          id="customer-notes"
+          rows="3"
+          formControlName="notes"
+          maxlength="1000"
+          placeholder="Preferencias de entrega, referencias comerciales o notas administrativas..."
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-primary resize-none"
+        ></textarea>
+        <div class="flex items-center justify-end mt-1">
+          <span class="text-[11px] text-slate-400 tabular-nums">
+            {{ (form.controls.notes.value || '').length }}/1000
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Acciones -->
+    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        [disabled]="isSubmitting()"
+        class="px-4 py-2 min-h-[44px] text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all cursor-pointer"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        [disabled]="isSubmitting()"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+      >
+        @if (isSubmitting()) {
+          <span class="mat-icon text-base animate-spin select-none" aria-hidden="true">sync</span>
+          <span>Guardando...</span>
+        } @else {
+          <span class="mat-icon text-base select-none" aria-hidden="true">save</span>
+          <span>{{ isEditMode ? 'Guardar Cambios' : 'Registrar Cliente' }}</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

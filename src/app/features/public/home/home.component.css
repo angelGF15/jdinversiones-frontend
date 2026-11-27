@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.home-hero-atmosphere {
+  background-image:
+    radial-gradient(circle at 18% 15%, rgb(var(--primary-500) / 0.11), transparent 46%),
+    radial-gradient(circle at 86% 24%, rgb(var(--primary-300) / 0.12), transparent 42%);
+}

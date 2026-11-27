@@ -1,0 +1,598 @@
+<div class="relative overflow-x-clip">
+  <!-- ====================================================================== -->
+  <!-- SECCIÓN 1: SPLIT HERO EDITORIAL                                        -->
+  <!-- ====================================================================== -->
+  <section class="relative border-b border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950">
+    <!-- Atmósfera sutil derivada del color primario de marca -->
+    <div
+      class="pointer-events-none absolute inset-0 home-hero-atmosphere"
+      aria-hidden="true"
+    ></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- Columna Izquierda: Propuesta Editorial & CTAs -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Pill Badge de inventario en tiempo real -->
+          <div
+            class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30 text-primary dark:text-primary-300 text-xs font-semibold tracking-wide"
+          >
+            <span class="relative flex h-2 w-2" aria-hidden="true">
+              <span
+                class="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"
+              ></span>
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            <span>Inventario verificado en tiempo real</span>
+          </div>
+
+          <!-- Titular Principal -->
+          <h1
+            class="font-display font-bold text-3xl sm:text-5xl lg:text-[3.35rem] leading-[1.08] tracking-tight text-slate-950 dark:text-white"
+          >
+            {{ branding.heroTitle() }}
+          </h1>
+
+          <!-- Subtítulo -->
+          <p class="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            {{ branding.heroSubtitle() }}
+          </p>
+
+          <!-- CTAs Principales -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+            <a
+              routerLink="/catalogo"
+              class="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-display font-semibold text-sm sm:text-base shadow-md shadow-primary/20 transition-all duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+            >
+              <span>{{ branding.heroCtaLabel() }}</span>
+              <mat-icon class="!text-[20px]" aria-hidden="true">arrow_forward</mat-icon>
+            </a>
+
+            @if (whatsappUrl(); as waHref) {
+              <a
+                [href]="waHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2.5 min-h-[48px] px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-900/80 hover:border-emerald-500/60 hover:text-emerald-700 dark:hover:text-emerald-400 text-slate-800 dark:text-slate-100 font-medium text-sm sm:text-base transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+              >
+                <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                  />
+                </svg>
+                <span>Asesoría por WhatsApp</span>
+              </a>
+            }
+          </div>
+
+          <!-- Micro-garantías -->
+          <ul
+            aria-label="Garantías de compra"
+            class="flex flex-wrap items-center gap-x-6 gap-y-2.5 pt-3 border-t border-slate-200/80 dark:border-slate-800/80 text-xs sm:text-sm text-slate-600 dark:text-slate-400"
+          >
+            <li class="inline-flex items-center gap-2">
+              <mat-icon class="!text-[18px] text-primary dark:text-primary-300" aria-hidden="true">verified</mat-icon>
+              <span>Stock verificado</span>
+            </li>
+            <li class="inline-flex items-center gap-2">
+              <mat-icon class="!text-[18px] text-primary dark:text-primary-300" aria-hidden="true">shield</mat-icon>
+              <span>Garantía y respaldo técnico</span>
+            </li>
+            <li class="inline-flex items-center gap-2">
+              <mat-icon class="!text-[18px] text-primary dark:text-primary-300" aria-hidden="true">support_agent</mat-icon>
+              <span>Asesoría directa</span>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Columna Derecha: Tarjeta Showcase Flotante -->
+        <div class="lg:col-span-5">
+          @if (loading()) {
+            <!-- Skeleton Showcase -->
+            <div
+              class="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl shadow-slate-900/5 dark:shadow-black/30 space-y-4"
+              aria-hidden="true"
+            >
+              <div class="w-full aspect-[4/3] rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+              <div class="space-y-2.5">
+                <div class="h-3.5 w-24 rounded-full skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                <div class="h-6 w-3/4 rounded-lg skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                <div class="flex items-center justify-between pt-2">
+                  <div class="h-7 w-28 rounded-lg skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                  <div class="h-6 w-24 rounded-full skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                </div>
+              </div>
+            </div>
+          } @else if (heroProduct(); as featured) {
+            <!-- Showcase del primer producto destacado -->
+            <a
+              [routerLink]="['/productos', featured.slug]"
+              class="group block rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl shadow-slate-900/5 dark:shadow-black/40 transition-all duration-300 hover:border-primary/45 hover:-translate-y-1 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+            >
+              <div class="relative w-full aspect-[4/3] rounded-2xl bg-slate-100 dark:bg-slate-800/70 overflow-hidden">
+                @if (featured.primaryImageUrl && !heroImgError()) {
+                  <img
+                    [src]="featured.primaryImageUrl"
+                    [alt]="featured.name"
+                    fetchpriority="high"
+                    (error)="onHeroImageError()"
+                    class="w-full h-full object-contain p-6 transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:transform-none"
+                  />
+                } @else {
+                  <div class="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-500">
+                    <mat-icon class="!text-[48px]" aria-hidden="true">smartphone</mat-icon>
+                    <span class="text-xs font-medium uppercase tracking-wider">{{ featured.brandName }}</span>
+                  </div>
+                }
+
+                <span
+                  class="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-primary text-on-primary shadow-sm"
+                >
+                  <mat-icon class="!text-[14px]" aria-hidden="true">star</mat-icon>
+                  <span>Selección destacada</span>
+                </span>
+              </div>
+
+              <div class="pt-5 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold uppercase tracking-wider text-primary dark:text-primary-300 truncate">
+                    {{ featured.brandName }}
+                  </span>
+                  <app-stock-badge
+                    [status]="featured.availabilityStatus"
+                    [stock]="featured.stockAvailable"
+                  />
+                </div>
+
+                <div>
+                  <h2
+                    class="font-display font-bold text-xl sm:text-2xl text-slate-950 dark:text-white line-clamp-2 group-hover:text-primary dark:group-hover:text-primary-300 transition-colors motion-reduce:transition-none"
+                  >
+                    {{ featured.name }}
+                  </h2>
+                  @if (featured.shortDescription) {
+                    <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400 line-clamp-2">
+                      {{ featured.shortDescription }}
+                    </p>
+                  }
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div>
+                    <span class="block text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      Precio público
+                    </span>
+                    <span class="font-display font-bold text-2xl tabular-nums text-slate-950 dark:text-white">
+                      {{ heroProductPrice() }}
+                    </span>
+                  </div>
+
+                  <span
+                    class="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-slate-100 dark:bg-slate-800 group-hover:bg-primary group-hover:text-on-primary text-slate-800 dark:text-slate-200 text-sm font-semibold transition-colors motion-reduce:transition-none"
+                  >
+                    <span>Ver detalle</span>
+                    <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+                  </span>
+                </div>
+              </div>
+            </a>
+          } @else {
+            <!-- Tarjeta editorial limpia cuando aún no hay productos destacados en BD -->
+            <div
+              class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-primary-900 text-white p-7 sm:p-8 shadow-xl space-y-6"
+            >
+              <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/15">
+                <mat-icon class="!text-[26px] text-primary-300" aria-hidden="true">devices</mat-icon>
+              </div>
+              <div class="space-y-2.5">
+                <p class="text-xs font-semibold uppercase tracking-widest text-primary-300">
+                  {{ branding.tagline() }}
+                </p>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl leading-tight">
+                  Explora nuestro catálogo actualizado
+                </h2>
+                <p class="text-sm text-slate-300 leading-relaxed">
+                  Consulta disponibilidad inmediata por categoría, marca y rango de precio con soporte directo por WhatsApp.
+                </p>
+              </div>
+              <a
+                routerLink="/catalogo"
+                class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-slate-100 font-display font-semibold text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+              >
+                <span>Ir al catálogo</span>
+                <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+              </a>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- ESTADO DE ERROR GLOBAL DE ESCAPARATE                                   -->
+  <!-- ====================================================================== -->
+  @if (error(); as errMsg) {
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12" role="alert">
+      <div
+        class="rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50/70 dark:bg-rose-950/30 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+      >
+        <div class="flex items-start gap-3.5">
+          <mat-icon class="!text-[24px] text-rose-600 dark:text-rose-400 mt-0.5" aria-hidden="true">error_outline</mat-icon>
+          <div>
+            <h2 class="font-display font-semibold text-base text-slate-900 dark:text-white">
+              Error al cargar productos destacados
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1">{{ errMsg }}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          (click)="loadHome()"
+          class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[18px]" aria-hidden="true">refresh</mat-icon>
+          <span>Reintentar</span>
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- ====================================================================== -->
+  <!-- SECCIÓN 2: BENTO GRID MODULAR ASIMÉTRICO (DESTACADOS + CATEGORÍAS)     -->
+  <!-- ====================================================================== -->
+  @if (!error()) {
+    <section
+      aria-labelledby="home-bento-heading"
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+            Selección curada
+          </p>
+          <h2
+            id="home-bento-heading"
+            class="mt-1 font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-950 dark:text-white"
+          >
+            Destacados y categorías principales
+          </h2>
+        </div>
+
+        <a
+          routerLink="/catalogo"
+          class="inline-flex items-center gap-1.5 min-h-[44px] px-4 rounded-xl text-sm font-semibold text-primary dark:text-primary-300 hover:bg-primary/10 transition-colors motion-reduce:transition-none self-start sm:self-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span>Ver todo el catálogo</span>
+          <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+        </a>
+      </div>
+
+      @if (loading()) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" aria-hidden="true">
+          <div class="sm:col-span-2 lg:col-span-2 lg:row-span-2 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+            <div class="aspect-[4/3] rounded-xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            <div class="h-4 w-28 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            <div class="h-6 w-3/4 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            <div class="h-6 w-1/3 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+          </div>
+          @for (item of [1, 2, 3, 4]; track item) {
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div class="aspect-[4/3] rounded-xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+              <div class="h-3.5 w-20 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+              <div class="h-5 w-4/5 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+              <div class="h-5 w-1/2 rounded skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            </div>
+          }
+        </div>
+      } @else if (bentoTiles().length > 0) {
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 auto-rows-fr">
+          @for (tile of bentoTiles(); track tile.key) {
+            @if (tile.kind === 'product') {
+              <div [ngClass]="tile.spanClass" class="h-full">
+                <app-product-card
+                  [product]="tile.product"
+                  [currencySymbol]="currency().symbol"
+                  [variant]="tile.variant"
+                />
+              </div>
+            } @else {
+              <!-- Tile Spotlight de Categoría Activa -->
+              <a
+                [routerLink]="['/catalogo']"
+                [queryParams]="{ category: tile.category.slug }"
+                [ngClass]="[
+                  tile.spanClass,
+                  tile.accent === 'primary'
+                    ? 'bg-primary text-on-primary border-primary-700/30'
+                    : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-800 dark:border-slate-700'
+                ]"
+                class="group relative flex flex-col justify-between h-full min-h-[240px] rounded-2xl border overflow-hidden p-5 sm:p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+              >
+                @if (tile.category.imageUrl && !categoryImageErrors()[tile.category.id]) {
+                  <img
+                    [src]="tile.category.imageUrl"
+                    [alt]="tile.category.name"
+                    loading="lazy"
+                    (error)="onCategoryImageError(tile.category.id)"
+                    class="absolute inset-0 w-full h-full object-cover opacity-20 group-hover:scale-105 transition-transform duration-300 motion-reduce:transition-none motion-reduce:transform-none"
+                  />
+                }
+
+                <div class="relative z-10 flex items-center justify-between gap-2">
+                  <span
+                    class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/15 backdrop-blur-xs"
+                  >
+                    Categoría
+                  </span>
+                  <span class="font-display tabular-nums text-xs font-semibold opacity-90">
+                    {{ tile.category.activeProductsCount }}
+                    {{ tile.category.activeProductsCount === 1 ? 'producto' : 'productos' }}
+                  </span>
+                </div>
+
+                <div class="relative z-10 mt-auto pt-8 space-y-2">
+                  <h3 class="font-display font-bold text-xl sm:text-2xl leading-tight">
+                    {{ tile.category.name }}
+                  </h3>
+                  @if (tile.category.description) {
+                    <p class="text-xs sm:text-sm opacity-85 line-clamp-2">
+                      {{ tile.category.description }}
+                    </p>
+                  }
+                  <span class="inline-flex items-center gap-1.5 pt-2 text-xs sm:text-sm font-semibold">
+                    <span>Explorar categoría</span>
+                    <mat-icon
+                      class="!text-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none motion-reduce:transform-none"
+                      aria-hidden="true"
+                    >
+                      arrow_forward
+                    </mat-icon>
+                  </span>
+                </div>
+              </a>
+            }
+          }
+        </div>
+      } @else {
+        <!-- Estado vacío limpio cuando no hay destacados ni categorías -->
+        <div
+          class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 sm:p-10 text-center space-y-4"
+        >
+          <mat-icon class="!text-[40px] text-slate-400 dark:text-slate-500" aria-hidden="true">inventory_2</mat-icon>
+          <div class="space-y-1">
+            <h3 class="font-display font-semibold text-lg text-slate-900 dark:text-white">
+              Aún no hay productos destacados publicados
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+              Explora el catálogo completo para conocer los artículos disponibles actualmente.
+            </p>
+          </div>
+          <a
+            routerLink="/catalogo"
+            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span>Explorar catálogo</span>
+            <mat-icon class="!text-[18px]" aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+        </div>
+      }
+    </section>
+
+    <!-- ====================================================================== -->
+    <!-- SECCIÓN 3: MARCAS DISPONIBLES (@defer on viewport)                     -->
+    <!-- ====================================================================== -->
+    @defer (on viewport) {
+      @if (brands().length > 0) {
+        <section
+          aria-labelledby="home-brands-heading"
+          class="border-y border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/50"
+        >
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-14">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+                  Ecosistema de marcas
+                </p>
+                <h2
+                  id="home-brands-heading"
+                  class="mt-1 font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-950 dark:text-white"
+                >
+                  Marcas disponibles
+                </h2>
+              </div>
+              <p class="text-sm text-slate-600 dark:text-slate-400">
+                Filtra el catálogo directamente por tu fabricante preferido.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+              @for (brand of brands(); track brand.id) {
+                <a
+                  [routerLink]="['/catalogo']"
+                  [queryParams]="{ brands: brand.slug }"
+                  class="group flex flex-col items-center justify-center text-center gap-2.5 min-h-[108px] p-4 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900 hover:border-primary/45 hover:bg-white dark:hover:bg-slate-800/80 transition-all duration-200 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  @if (brand.logoUrl && !brandImageErrors()[brand.id]) {
+                    <img
+                      [src]="brand.logoUrl"
+                      [alt]="brand.name"
+                      loading="lazy"
+                      (error)="onBrandLogoError(brand.id)"
+                      class="h-9 max-w-[112px] object-contain"
+                    />
+                  } @else {
+                    <span
+                      class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 font-display font-bold text-sm tracking-tight"
+                      aria-hidden="true"
+                    >
+                      {{ getBrandInitials(brand.name) }}
+                    </span>
+                  }
+                  <div class="min-w-0 w-full">
+                    <span class="block font-display font-semibold text-sm text-slate-900 dark:text-slate-100 truncate group-hover:text-primary dark:group-hover:text-primary-300 transition-colors">
+                      {{ brand.name }}
+                    </span>
+                    <span class="block text-xs tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                      {{ brand.activeProductsCount }}
+                      {{ brand.activeProductsCount === 1 ? 'producto' : 'productos' }}
+                    </span>
+                  </div>
+                </a>
+              }
+            </div>
+          </div>
+        </section>
+      }
+    } @placeholder {
+      <section class="border-y border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/50" aria-hidden="true">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div class="h-6 w-48 rounded-lg skeleton-shimmer-light dark:skeleton-shimmer mb-6"></div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+            @for (idx of [1, 2, 3, 4, 5, 6]; track idx) {
+              <div class="h-[108px] rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- ====================================================================== -->
+    <!-- SECCIÓN 4: INFORMACIÓN CORPORATIVA Y REDES (@defer on viewport)        -->
+    <!-- ====================================================================== -->
+    @defer (on viewport) {
+      <section
+        aria-labelledby="home-corporate-heading"
+        class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-4"
+      >
+        <div
+          class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 lg:p-10 shadow-sm"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- Reseña y Ubicación -->
+            <div class="lg:col-span-7 space-y-4">
+              <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+                Sobre {{ branding.companyName() }}
+              </p>
+              <h2
+                id="home-corporate-heading"
+                class="font-display font-bold text-2xl sm:text-3xl tracking-tight text-slate-950 dark:text-white"
+              >
+                Respaldo técnico y atención directa
+              </h2>
+              <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+                {{ branding.companyAbout() }}
+              </p>
+              <div class="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 pt-1">
+                <mat-icon class="!text-[20px] text-primary dark:text-primary-300" aria-hidden="true">location_on</mat-icon>
+                <span>{{ branding.companyAddress() }}</span>
+              </div>
+            </div>
+
+            <!-- Contacto y Redes Sociales -->
+            <div class="lg:col-span-5 space-y-5 lg:border-l lg:border-slate-200/80 dark:lg:border-slate-800 lg:pl-8">
+              <h3 class="font-display text-sm font-semibold uppercase tracking-wider text-slate-900 dark:text-slate-200">
+                Canales de contacto
+              </h3>
+
+              <div class="space-y-2 text-sm">
+                @if (branding.contact()?.email; as email) {
+                  <a
+                    [href]="'mailto:' + email"
+                    class="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <mat-icon class="!text-[20px] text-primary dark:text-primary-300" aria-hidden="true">mail</mat-icon>
+                    <span class="truncate">{{ email }}</span>
+                  </a>
+                }
+                @if (branding.contact()?.phone; as phone) {
+                  <a
+                    [href]="'tel:' + phone"
+                    class="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  >
+                    <mat-icon class="!text-[20px] text-primary dark:text-primary-300" aria-hidden="true">call</mat-icon>
+                    <span class="tabular-nums">{{ phone }}</span>
+                  </a>
+                }
+                @if (branding.contact()?.whatsapp; as wa) {
+                  @if (whatsappUrl(); as waHref) {
+                    <a
+                      [href]="waHref"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="flex items-center gap-3 min-h-[44px] px-3 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                          d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                        />
+                      </svg>
+                      <span class="tabular-nums">WhatsApp: {{ wa }}</span>
+                    </a>
+                  }
+                }
+              </div>
+
+              @if (hasCorporateLinks()) {
+                <div class="flex flex-wrap items-center gap-2.5 pt-2">
+                  @if (whatsappUrl(); as waHref) {
+                    <a
+                      [href]="waHref"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Escribir por WhatsApp"
+                      class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    >
+                      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                          d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                        />
+                      </svg>
+                      <span>WhatsApp</span>
+                    </a>
+                  }
+                  @if (branding.social()?.facebookUrl; as fbUrl) {
+                    <a
+                      [href]="fbUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Visitar Facebook"
+                      class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path
+                          d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z"
+                        />
+                      </svg>
+                      <span>Facebook</span>
+                    </a>
+                  }
+                  @if (branding.social()?.instagramUrl; as igUrl) {
+                    <a
+                      [href]="igUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="Visitar Instagram"
+                      class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                      </svg>
+                      <span>Instagram</span>
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+    } @placeholder {
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-4" aria-hidden="true">
+        <div class="h-56 rounded-3xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+      </section>
+    }
+  }
+</div>

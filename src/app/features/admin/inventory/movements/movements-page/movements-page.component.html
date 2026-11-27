@@ -1,0 +1,167 @@
+<div class="movements-page-container flex flex-col gap-5 w-full">
+  <!-- Cabecera Unificada -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        Movimientos de Inventario
+      </h1>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Kardex inmutable por lote y almacén, existencias actuales y alertas de reposición.
+      </p>
+    </div>
+
+    <!-- Acciones Globales -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Menú Exportar (solo pestaña Kardex + INVENTORY_EXPORT) -->
+      @if (activeTab() === 'kardex') {
+        <div *hasPermission="'INVENTORY_EXPORT'" class="relative flex items-center">
+          <button
+            type="button"
+            [matMenuTriggerFor]="exportMenu"
+            [disabled]="isExporting()"
+            class="inline-flex items-center gap-2 px-3.5 py-2.5 min-h-[44px] rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 font-medium text-sm shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900 cursor-pointer"
+            aria-label="Exportar Kardex de movimientos"
+          >
+            @if (isExporting()) {
+              <span class="mat-icon text-lg text-primary animate-spin select-none" aria-hidden="true">
+                sync
+              </span>
+              <span>
+                Exportando {{ exportingFormat() === 'csv' ? 'CSV' : 'Excel' }}...
+              </span>
+            } @else {
+              <span class="mat-icon text-lg text-emerald-600 dark:text-emerald-400 select-none" aria-hidden="true">
+                download
+              </span>
+              <span>Exportar</span>
+              <span class="mat-icon text-base text-slate-400 select-none" aria-hidden="true">
+                expand_more
+              </span>
+            }
+          </button>
+
+          <mat-menu #exportMenu="matMenu" class="rounded-xl">
+            <button
+              mat-menu-item
+              type="button"
+              (click)="onExport('xlsx')"
+              [disabled]="isExporting()"
+              class="flex items-center gap-2.5 text-sm"
+            >
+              <span class="mat-icon text-lg text-emerald-600 dark:text-emerald-400 select-none" aria-hidden="true">
+                table_view
+              </span>
+              <div class="flex flex-col text-left leading-tight py-0.5">
+                <span class="font-semibold text-slate-800 dark:text-slate-100">
+                  Exportar a Excel (.xlsx)
+                </span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Kardex filtrado con formato de libro
+                </span>
+              </div>
+            </button>
+
+            <button
+              mat-menu-item
+              type="button"
+              (click)="onExport('csv')"
+              [disabled]="isExporting()"
+              class="flex items-center gap-2.5 text-sm"
+            >
+              <span class="mat-icon text-lg text-primary dark:text-primary-300 select-none" aria-hidden="true">
+                description
+              </span>
+              <div class="flex flex-col text-left leading-tight py-0.5">
+                <span class="font-semibold text-slate-800 dark:text-slate-100">
+                  Exportar a CSV (.csv)
+                </span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">
+                  Texto plano separado por comas
+                </span>
+              </div>
+            </button>
+          </mat-menu>
+        </div>
+      }
+
+      <!-- Botón Registrar Movimiento / Ajuste (INVENTORY_CREATE) -->
+      <div *hasPermission="'INVENTORY_CREATE'" class="flex items-center">
+        <button
+          type="button"
+          (click)="onOpenCreateDialog()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-semibold text-sm shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900"
+        >
+          <span class="mat-icon text-lg select-none" aria-hidden="true">add</span>
+          <span>Registrar Movimiento / Ajuste</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Selector de Pestañas Accesible -->
+  <nav
+    role="tablist"
+    aria-label="Secciones de Movimientos de Inventario"
+    class="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 w-full sm:w-fit"
+  >
+    <button
+      type="button"
+      role="tab"
+      id="tab-kardex"
+      aria-controls="panel-kardex"
+      [attr.aria-selected]="activeTab() === 'kardex'"
+      (click)="selectTab('kardex')"
+      class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      [ngClass]="{
+        'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm':
+          activeTab() === 'kardex',
+        'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white':
+          activeTab() !== 'kardex'
+      }"
+    >
+      <span class="mat-icon text-lg select-none" aria-hidden="true">swap_horiz</span>
+      <span>Historial de Movimientos (Kardex)</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      id="tab-stock"
+      aria-controls="panel-stock"
+      [attr.aria-selected]="activeTab() === 'stock'"
+      (click)="selectTab('stock')"
+      class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      [ngClass]="{
+        'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm':
+          activeTab() === 'stock',
+        'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white':
+          activeTab() !== 'stock'
+      }"
+    >
+      <span class="mat-icon text-lg select-none" aria-hidden="true">inventory_2</span>
+      <span>Existencias y Alertas de Stock</span>
+      @if (lowStockCount() > 0) {
+        <span
+          class="inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-[11px] font-mono tabular-nums font-bold bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/40"
+          [attr.aria-label]="lowStockCount() + ' registros con stock bajo'"
+        >
+          {{ lowStockCount() }}
+        </span>
+      }
+    </button>
+  </nav>
+
+  <!-- Panel Activo -->
+  @if (activeTab() === 'kardex') {
+    <section id="panel-kardex" role="tabpanel" aria-labelledby="tab-kardex">
+      <app-kardex-table-tab
+        (movementCreated)="onChildMovementCreated()"
+        (exportingChange)="onKardexExportingChange($event)"
+      />
+    </section>
+  } @else {
+    <section id="panel-stock" role="tabpanel" aria-labelledby="tab-stock">
+      <app-stock-balances-tab (stockMutated)="onChildStockMutated()" />
+    </section>
+  }
+</div>

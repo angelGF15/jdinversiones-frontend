@@ -81,6 +81,29 @@ describe('authInterceptor', () => {
     req.flush({});
   });
 
+  it('no debe adjuntar Authorization en rutas públicas (/public/* y /config/public)', () => {
+    tokenStore.setTokens({
+      accessToken: 'valid-jwt-token',
+      refreshToken: 'refresh-jwt-token',
+    });
+
+    http.get('https://api.jdinversiones.com/public/home').subscribe();
+    http.get('https://api.jdinversiones.com/public/products').subscribe();
+    http.get('https://api.jdinversiones.com/config/public').subscribe();
+
+    const homeReq = httpMock.expectOne('https://api.jdinversiones.com/public/home');
+    const productsReq = httpMock.expectOne('https://api.jdinversiones.com/public/products');
+    const configReq = httpMock.expectOne('https://api.jdinversiones.com/config/public');
+
+    expect(homeReq.request.headers.has('Authorization')).toBeFalse();
+    expect(productsReq.request.headers.has('Authorization')).toBeFalse();
+    expect(configReq.request.headers.has('Authorization')).toBeFalse();
+
+    homeReq.flush({});
+    productsReq.flush({});
+    configReq.flush({});
+  });
+
   it('no debe sobrescribir un header Authorization existente', () => {
     tokenStore.setTokens({
       accessToken: 'store-jwt-token',

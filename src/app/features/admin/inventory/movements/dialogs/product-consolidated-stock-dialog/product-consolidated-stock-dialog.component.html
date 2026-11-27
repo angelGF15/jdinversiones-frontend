@@ -1,0 +1,195 @@
+<div
+  class="product-consolidated-dialog flex flex-col max-w-3xl w-full p-5 sm:p-6 bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-200/80 dark:border-slate-800 max-h-[90vh] overflow-y-auto"
+>
+  <!-- Cabecera -->
+  <div class="flex items-start justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+        Stock Consolidado por Producto
+      </h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+        @if (consolidated(); as stock) {
+          <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">{{ stock.productSku }}</span>
+          — {{ stock.productName }}
+        } @else if (data.productName) {
+          <span class="font-mono font-semibold text-slate-700 dark:text-slate-300">{{ data.productSku }}</span>
+          — {{ data.productName }}
+        } @else {
+          Suma consolidada de todos los lotes y almacenes del producto.
+        }
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="onClose()"
+      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+      aria-label="Cerrar stock consolidado"
+    >
+      <span class="mat-icon text-lg select-none leading-none" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  @if (isLoading()) {
+    <div class="py-10 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+      <span class="mat-icon text-3xl text-primary animate-spin select-none" aria-hidden="true">sync</span>
+      <span class="text-xs font-medium">Consultando existencias consolidadas...</span>
+    </div>
+  }
+
+  <!-- Error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      class="my-4 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 text-red-700 dark:text-red-300 text-xs flex items-center justify-between gap-3"
+    >
+      <div class="flex items-center gap-2">
+        <span class="mat-icon text-base text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span>{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="loadConsolidatedStock()"
+        class="px-3 py-1.5 rounded-lg font-semibold bg-white dark:bg-slate-900 border border-red-300 dark:border-red-700 cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- KPIs + Tabla de Desglose -->
+  @if (consolidated(); as stock) {
+    <div class="flex flex-col gap-5 my-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono tabular-nums">
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40">
+          <span class="block text-[11px] font-sans font-medium text-emerald-700 dark:text-emerald-300">
+            Total Disponible
+          </span>
+          <span class="text-2xl font-bold text-emerald-800 dark:text-emerald-200">
+            {{ stock.totalAvailable }}
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200/80 dark:border-sky-800/40">
+          <span class="block text-[11px] font-sans font-medium text-sky-700 dark:text-sky-300">
+            Total Reservado
+          </span>
+          <span class="text-2xl font-bold text-sky-800 dark:text-sky-200">
+            {{ stock.totalReserved }}
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+          <span class="block text-[11px] font-sans font-medium text-slate-600 dark:text-slate-400">
+            Lotes con Existencia
+          </span>
+          <span class="text-2xl font-bold text-slate-900 dark:text-white">
+            {{ stock.lotsCount }}
+          </span>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/60">
+          <span class="block text-[11px] font-sans font-medium text-slate-600 dark:text-slate-400">
+            Almacenes
+          </span>
+          <span class="text-2xl font-bold text-slate-900 dark:text-white">
+            {{ stock.warehousesCount }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Desglose por lote y almacén -->
+      @if (stock.breakdown.length === 0) {
+        <div class="py-8 text-center text-xs text-slate-500 dark:text-slate-400 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700">
+          Este producto aún no registra existencias en ningún lote o almacén.
+        </div>
+      } @else {
+        <div class="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-slate-800">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200/80 dark:border-slate-700">
+                <th class="py-2.5 px-3 font-semibold">Lote</th>
+                <th class="py-2.5 px-3 font-semibold">Almacén</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Disponible</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Reservado</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Alerta Mín.</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Estado</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              @for (item of stock.breakdown; track item.lotId + '-' + item.warehouseId) {
+                <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3 font-mono font-semibold">
+                    <button
+                      type="button"
+                      (click)="navigateToLot(item.lotId)"
+                      class="text-primary hover:underline cursor-pointer"
+                    >
+                      {{ item.lotNumber }}
+                    </button>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-medium text-slate-800 dark:text-slate-200">
+                        {{ item.warehouseName }}
+                      </span>
+                      @if (item.warehouseStatusCode !== 'active') {
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                          {{ getWarehouseStatusLabel(item.warehouseStatusCode) }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td class="py-2.5 px-3 text-right font-mono tabular-nums font-bold">
+                    <span
+                      [ngClass]="{
+                        'text-red-600 dark:text-red-400': item.quantityAvailable === 0,
+                        'text-amber-600 dark:text-amber-400': item.quantityAvailable > 0 && item.isLowStock,
+                        'text-slate-900 dark:text-white': item.quantityAvailable > 0 && !item.isLowStock
+                      }"
+                    >
+                      {{ item.quantityAvailable }}
+                    </span>
+                  </td>
+                  <td class="py-2.5 px-3 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    {{ item.quantityReserved }}
+                  </td>
+                  <td class="py-2.5 px-3 text-center font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    {{ item.minStockAlert }}
+                  </td>
+                  <td class="py-2.5 px-3 text-center">
+                    @if (item.quantityAvailable === 0) {
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20">
+                        Agotado
+                      </span>
+                    } @else if (item.isLowStock) {
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">
+                        Stock bajo
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                        Óptimo
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Pie -->
+  <div class="flex items-center justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
+    <button
+      type="button"
+      (click)="onClose()"
+      class="px-5 py-2 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      Cerrar
+    </button>
+  </div>
+</div>

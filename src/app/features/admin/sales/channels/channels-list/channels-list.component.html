@@ -1,0 +1,265 @@
+<div class="channels-page-container flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Canales de Venta
+        </h1>
+        <span
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums"
+        >
+          {{ total() }}
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Configura los canales de origen para tus ventas, disponibilidad en POS y rendimiento acumulado.
+      </p>
+    </div>
+
+    <div *hasPermission="'SALES_CHANNEL_CREATE'" class="flex items-center">
+      <button
+        type="button"
+        (click)="onNewChannel()"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-medium text-sm shadow-xs hover:shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900 cursor-pointer"
+      >
+        <span class="mat-icon text-lg select-none" aria-hidden="true">add</span>
+        <span>Nuevo Canal</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Tarjetas KPI rápidas -->
+  <section aria-label="Resumen de canales de venta" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">cell_tower</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Canales Activos (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ activeChannelsCount() }} / {{ items().length }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">receipt_long</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Ventas Registradas</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ totalSalesCount() | number }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">attach_money</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Ingresos Totales</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          L {{ totalRevenue() | number: '1.2-2' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Filtros -->
+  <section
+    aria-label="Filtros de canales de venta"
+    class="filters-card p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por nombre o código de canal...'"
+      [toggles]="toggleFilters"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+  </section>
+
+  <!-- Tabla de Canales -->
+  <section class="table-section flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de canales de venta">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron canales de venta"
+      emptyDescription="No hay canales que coincidan con la búsqueda actual."
+      emptyIcon="cell_tower"
+      ariaLabel="Tabla de canales de venta"
+    >
+      <!-- Canal con Icono, Color, Código y Badge de Sistema -->
+      <ng-template [dataTableColumn]="'name'" let-ch>
+        @let visual = getVisual(ch.code);
+        <div class="flex items-center gap-3 py-1 min-w-0">
+          <div
+            class="w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0"
+            [ngClass]="[visual.bgClass, visual.borderClass]"
+          >
+            <span class="mat-icon text-lg select-none" [ngClass]="visual.colorClass" aria-hidden="true">
+              {{ visual.icon }}
+            </span>
+          </div>
+
+          <div class="flex flex-col min-w-0 gap-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {{ ch.name }}
+              </span>
+              @if (isSystemChannel(ch)) {
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 dark:border-indigo-500/20"
+                  matTooltip="Canal base del sistema (no eliminable)"
+                >
+                  <span class="mat-icon text-[11px] select-none" aria-hidden="true">verified</span>
+                  <span>Sistema</span>
+                </span>
+              }
+            </div>
+            <span class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">
+              {{ ch.code }}
+            </span>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- Ventas asociadas -->
+      <ng-template [dataTableColumn]="'salesCount'" let-ch>
+        <div class="flex justify-center">
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono tabular-nums font-semibold bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-200 border border-slate-200/70 dark:border-slate-700/70"
+          >
+            {{ ch.salesCount ?? 0 | number }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Ingresos acumulados -->
+      <ng-template [dataTableColumn]="'totalRevenue'" let-ch>
+        <span class="font-mono tabular-nums text-sm font-semibold text-slate-900 dark:text-white">
+          L {{ ch.totalRevenue ?? 0 | number: '1.2-2' }}
+        </span>
+      </ng-template>
+
+      <!-- Estado -->
+      <ng-template [dataTableColumn]="'isActive'" let-ch>
+        <div class="flex justify-center">
+          @if (ch.isActive) {
+            <span
+              role="status"
+              aria-label="Estado: Activo"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+              <span>Activo</span>
+            </span>
+          } @else {
+            <span
+              role="status"
+              aria-label="Estado: Inactivo"
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400" aria-hidden="true"></span>
+              <span>Inactivo</span>
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-ch>
+        <div class="flex items-center justify-end gap-1">
+          <button
+            *hasPermission="'SALES_CHANNEL_EDIT'"
+            type="button"
+            (click)="onEditChannel(ch)"
+            matTooltip="Editar canal"
+            [attr.aria-label]="'Editar canal ' + ch.name"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">edit</span>
+          </button>
+
+          <button
+            *hasPermission="'SALES_CHANNEL_EDIT'"
+            type="button"
+            (click)="onToggleStatus(ch)"
+            [matTooltip]="ch.isActive ? 'Desactivar canal' : 'Activar canal'"
+            [attr.aria-label]="(ch.isActive ? 'Desactivar canal ' : 'Activar canal ') + ch.name"
+            [ngClass]="{
+              'hover:text-amber-600 hover:bg-amber-50 dark:hover:text-amber-400 dark:hover:bg-amber-950/30': ch.isActive,
+              'hover:text-emerald-600 hover:bg-emerald-50 dark:hover:text-emerald-400 dark:hover:bg-emerald-950/30': !ch.isActive
+            }"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">
+              {{ ch.isActive ? 'block' : 'check_circle' }}
+            </span>
+          </button>
+
+          <button
+            *hasPermission="'SALES_CHANNEL_DELETE'"
+            type="button"
+            (click)="onDeleteChannel(ch)"
+            [disabled]="isSystemChannel(ch)"
+            [matTooltip]="
+              isSystemChannel(ch)
+                ? 'Los canales del sistema no se pueden eliminar'
+                : 'Eliminar canal'
+            "
+            [attr.aria-label]="'Eliminar canal ' + ch.name"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 dark:text-slate-400 dark:hover:text-red-400 dark:hover:bg-red-950/30 transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">delete</span>
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- Acción en Empty State -->
+      <div emptyAction *hasPermission="'SALES_CHANNEL_CREATE'">
+        <button
+          type="button"
+          (click)="onNewChannel()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-xl bg-primary text-on-primary hover:bg-primary-700 transition-colors shadow-xs cursor-pointer"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">add</span>
+          <span>Nuevo Canal</span>
+        </button>
+      </div>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

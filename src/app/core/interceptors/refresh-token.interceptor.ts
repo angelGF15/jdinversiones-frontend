@@ -47,12 +47,13 @@ export const refreshTokenInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // Excluir endpoints de auth y branding público para no interferir con la sesión
-      // y evitar encolar peticiones anónimas
+      // Excluir endpoints de auth, catálogo público y branding público para no interferir
+      // con la sesión ni redirigir visitantes públicos a /login
       if (
         req.url.includes('/auth/login') ||
         req.url.includes('/auth/refresh') ||
-        req.url.includes('/config/public')
+        req.url.includes('/config/public') ||
+        req.url.includes('/public/')
       ) {
         return throwError(() => error);
       }

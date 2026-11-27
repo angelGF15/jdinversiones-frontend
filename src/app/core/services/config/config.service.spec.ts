@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ConfigService } from './config.service';
 import { environment } from '../../../../environments/environment';
 import {
+  AdminPaymentMethod,
   Currency,
   NotificationRecipient,
   PublicBranding,
@@ -212,6 +213,59 @@ describe('ConfigService', () => {
         createdAt: '2026-10-01',
         updatedAt: '2026-10-02',
       });
+    });
+  });
+
+  describe('Métodos de Pago', () => {
+    it('debe listar métodos de pago mapeando { items } (GET /config/payment-methods)', () => {
+      const mockMethods: AdminPaymentMethod[] = [
+        {
+          id: 'pm-1',
+          name: 'Transferencia bancaria',
+          instructions: 'Cuenta BAC 123456789',
+          isActive: true,
+        },
+        {
+          id: 'pm-2',
+          name: 'Pago contra entrega',
+          instructions: null,
+          isActive: false,
+        },
+      ];
+
+      service.listPaymentMethods().subscribe((res) => {
+        expect(res).toEqual(mockMethods);
+      });
+
+      const req = httpMock.expectOne(`${baseUrl}/payment-methods`);
+      expect(req.request.method).toBe('GET');
+      req.flush({ items: mockMethods });
+    });
+
+    it('debe actualizar instrucciones y estado de un método de pago (PATCH /config/payment-methods/:id)', () => {
+      const updated: AdminPaymentMethod = {
+        id: 'pm-1',
+        name: 'Transferencia bancaria',
+        instructions: 'Nueva cuenta Ficohsa 987654321',
+        isActive: true,
+      };
+
+      service
+        .updatePaymentMethod('pm-1', {
+          instructions: 'Nueva cuenta Ficohsa 987654321',
+          isActive: true,
+        })
+        .subscribe((res) => {
+          expect(res).toEqual(updated);
+        });
+
+      const req = httpMock.expectOne(`${baseUrl}/payment-methods/pm-1`);
+      expect(req.request.method).toBe('PATCH');
+      expect(req.request.body).toEqual({
+        instructions: 'Nueva cuenta Ficohsa 987654321',
+        isActive: true,
+      });
+      req.flush(updated);
     });
   });
 });

@@ -1,0 +1,202 @@
+<div class="kardex-table-tab flex flex-col gap-4 w-full">
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Barra de Filtros + Barra Hermana de Rango de Fechas -->
+  <section
+    aria-label="Filtros del Kardex de movimientos"
+    class="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por lote, SKU, producto, motivo o usuario...'"
+      [selects]="selectFilters()"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+
+    <app-date-range-bar
+      [dateFrom]="dateFrom()"
+      [dateTo]="dateTo()"
+      (rangeChange)="onDateRangeChange($event)"
+    />
+  </section>
+
+  <!-- Tabla Kardex y Paginación -->
+  <section class="flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de movimientos del Kardex">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron movimientos"
+      emptyDescription="No hay registros en el Kardex que coincidan con los filtros o el rango de fechas seleccionado."
+      emptyIcon="swap_horiz"
+      ariaLabel="Tabla de historial de movimientos de inventario"
+      (rowClick)="onOpenDetail($event)"
+    >
+      <!-- 1. Fecha y Hora -->
+      <ng-template [dataTableColumn]="'createdAt'" let-mov>
+        <span class="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
+          {{ mov.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+        </span>
+      </ng-template>
+
+      <!-- 2. Producto + SKU + Chip Lote -->
+      <ng-template [dataTableColumn]="'productName'" let-mov>
+        <div class="flex flex-col min-w-0 py-0.5 gap-0.5">
+          <span
+            class="text-sm font-semibold text-slate-900 dark:text-white truncate"
+            [title]="mov.productName"
+          >
+            {{ mov.productName }}
+          </span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              {{ mov.productSku }}
+            </span>
+            <a
+              [routerLink]="['/admin/inventory/lots', mov.lotId]"
+              (click)="$event.stopPropagation()"
+              class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-primary-50 text-primary-700 border border-primary-100 hover:underline dark:bg-primary-950/40 dark:text-primary-300 dark:border-primary-800/40"
+              matTooltip="Ver ficha del lote"
+            >
+              {{ mov.lotNumber }}
+            </a>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- 3. Tipo de Movimiento -->
+      <ng-template [dataTableColumn]="'movementTypeName'" let-mov>
+        <div class="flex justify-center">
+          @switch (mov.movementTypeName) {
+            @case ('Entrada') {
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+              >
+                <span class="mat-icon text-xs select-none" aria-hidden="true">arrow_downward</span>
+                <span>Entrada</span>
+              </span>
+            }
+            @case ('Salida') {
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20"
+              >
+                <span class="mat-icon text-xs select-none" aria-hidden="true">arrow_upward</span>
+                <span>Salida</span>
+              </span>
+            }
+            @default {
+              <span
+                class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"
+              >
+                <span class="mat-icon text-xs select-none" aria-hidden="true">tune</span>
+                <span>{{ mov.movementTypeName }}</span>
+              </span>
+            }
+          }
+        </div>
+      </ng-template>
+
+      <!-- 4. Saldo Anterior -->
+      <ng-template [dataTableColumn]="'balanceBefore'" let-mov>
+        <span class="font-mono tabular-nums text-sm text-slate-500 dark:text-slate-400">
+          {{ mov.balanceBefore }}
+        </span>
+      </ng-template>
+
+      <!-- 5. Variación con signo -->
+      <ng-template [dataTableColumn]="'signedDelta'" let-mov>
+        <span
+          class="font-mono tabular-nums text-sm font-bold"
+          [ngClass]="{
+            'text-emerald-600 dark:text-emerald-400': mov.signedDelta > 0,
+            'text-red-600 dark:text-red-400': mov.signedDelta < 0,
+            'text-slate-600 dark:text-slate-400': mov.signedDelta === 0
+          }"
+        >
+          {{ mov.signedDelta > 0 ? '+' + mov.signedDelta : mov.signedDelta }}
+        </span>
+      </ng-template>
+
+      <!-- 6. Saldo Resultante -->
+      <ng-template [dataTableColumn]="'balanceAfter'" let-mov>
+        <span class="font-mono tabular-nums text-sm font-bold text-slate-900 dark:text-white">
+          {{ mov.balanceAfter }}
+        </span>
+      </ng-template>
+
+      <!-- 7. Motivo -->
+      <ng-template [dataTableColumn]="'reason'" let-mov>
+        <div class="flex flex-col gap-1 min-w-0 max-w-[220px]">
+          @if (mov.referenceType === 'lot_initial') {
+            <span
+              class="inline-flex self-start items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:border-sky-500/20"
+            >
+              Ingreso inicial
+            </span>
+          }
+          <span
+            class="text-xs text-slate-700 dark:text-slate-300 truncate"
+            [matTooltip]="mov.reason || 'Sin motivo'"
+          >
+            {{ mov.reason || '—' }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- 8. Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-mov>
+        <div class="flex items-center justify-end">
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); onOpenDetail(mov)"
+            matTooltip="Ver detalle del movimiento"
+            [attr.aria-label]="'Ver detalle del movimiento ' + mov.lotNumber"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">visibility</span>
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- Acción en Empty State -->
+      <div emptyAction *hasPermission="'INVENTORY_CREATE'">
+        <button
+          type="button"
+          (click)="onOpenCreateDialog()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-xl bg-primary text-on-primary hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">add</span>
+          <span>Registrar Movimiento</span>
+        </button>
+      </div>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

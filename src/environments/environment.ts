@@ -1,4 +1,5 @@
 export const environment = {
   production: true,
-  apiUrl: 'http://localhost:3000',
+  // Placeholder: reemplazar con la URL real del backend en Railway antes del despliegue a producción.
+  apiUrl: 'https://api.jdinversiones.com',
 };

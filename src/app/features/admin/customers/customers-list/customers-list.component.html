@@ -1,0 +1,322 @@
+<div class="customers-list-container flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Clientes
+        </h1>
+        <span
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums"
+        >
+          {{ total() }}
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Gestiona tu cartera de personas naturales y jurídicas, direcciones inmutables e historial unificado de compras.
+      </p>
+    </div>
+
+    <div *hasPermission="'CUSTOMER_CREATE'" class="flex items-center">
+      <button
+        type="button"
+        (click)="onCreateCustomer()"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] w-full sm:w-auto rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-semibold text-sm shadow-sm hover:shadow-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900 cursor-pointer"
+      >
+        <span class="mat-icon text-lg select-none" aria-hidden="true">person_add</span>
+        <span>Nuevo Cliente</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- KPIs rápidos de página -->
+  <section aria-label="Resumen de clientes en página" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">groups</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Activos (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ activePageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">block</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Bloqueados (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ blockedPageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">payments</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Consumo acumulado (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          L {{ pageTotalSpent() | number: '1.2-2' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Filtros -->
+  <section
+    aria-label="Filtros de clientes"
+    class="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por nombre, razón social, DNI/RTN, correo o teléfono...'"
+      [selects]="selectFilters()"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+  </section>
+
+  <!-- Tabla de Clientes -->
+  <section class="flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de clientes">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron clientes"
+      emptyDescription="No hay clientes registrados que coincidan con los filtros seleccionados."
+      emptyIcon="groups"
+      ariaLabel="Listado de clientes"
+      (rowClick)="onOpenDetail($event)"
+    >
+      <div emptyAction *hasPermission="'CUSTOMER_CREATE'">
+        <button
+          type="button"
+          (click)="onCreateCustomer()"
+          class="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-xs font-semibold shadow-sm transition-all cursor-pointer"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">person_add</span>
+          <span>Registrar Primer Cliente</span>
+        </button>
+      </div>
+
+      <!-- Cliente -->
+      <ng-template [dataTableColumn]="'fullName'" let-customer>
+        <div class="flex items-center gap-3 min-w-0 py-0.5 cursor-pointer">
+          <div
+            class="w-9 h-9 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 font-bold text-xs flex items-center justify-center flex-shrink-0"
+          >
+            {{ getInitials(customer.fullName) }}
+          </div>
+          <div class="min-w-0 flex flex-col gap-1">
+            <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+              {{ customer.fullName }}
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span
+                class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+              >
+                {{ getEntityShortLabel(customer.entityTypeName) }}
+              </span>
+              @if (customer.isLinkedToUser) {
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+                  matTooltip="Entidad vinculada a un usuario del sistema"
+                >
+                  <span class="mat-icon text-[11px] select-none" aria-hidden="true">verified_user</span>
+                  <span>Usuario sistema</span>
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- Documento -->
+      <ng-template [dataTableColumn]="'documentNumber'" let-customer>
+        @if (customer.documentNumber) {
+          <div class="flex flex-col gap-0.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {{ customer.documentTypeCode || 'DOC' }}
+            </span>
+            <span class="font-mono text-xs text-slate-800 dark:text-slate-200 tabular-nums">
+              {{ customer.documentNumber }}
+            </span>
+          </div>
+        } @else {
+          <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
+        }
+      </ng-template>
+
+      <!-- Contacto -->
+      <ng-template [dataTableColumn]="'email'" let-customer>
+        <div class="flex flex-col gap-1 min-w-0">
+          @if (customer.email) {
+            <a
+              [href]="'mailto:' + customer.email"
+              (click)="$event.stopPropagation()"
+              class="inline-flex items-center gap-1.5 text-xs text-primary-700 dark:text-primary-300 hover:underline truncate"
+            >
+              <span class="mat-icon text-xs select-none flex-shrink-0" aria-hidden="true">mail</span>
+              <span class="truncate">{{ customer.email }}</span>
+            </a>
+          }
+          @if (customer.phone) {
+            <a
+              [href]="'tel:' + customer.phone"
+              (click)="$event.stopPropagation()"
+              class="inline-flex items-center gap-1.5 text-xs font-mono text-slate-600 dark:text-slate-300 hover:text-primary transition-colors"
+            >
+              <span class="mat-icon text-xs select-none flex-shrink-0" aria-hidden="true">call</span>
+              <span>{{ customer.phone }}</span>
+            </a>
+          }
+          @if (!customer.email && !customer.phone) {
+            <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Estado -->
+      <ng-template [dataTableColumn]="'statusCode'" let-customer>
+        @let visual = getStatusVisual(customer.statusCode);
+        <div class="flex justify-center">
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap"
+            [ngClass]="visual.badgeClass"
+          >
+            <span class="mat-icon text-xs select-none" aria-hidden="true">{{ visual.icon }}</span>
+            <span>{{ customer.statusName || visual.label }}</span>
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Actividad / Gasto -->
+      <ng-template [dataTableColumn]="'totalSpent'" let-customer>
+        <div class="flex flex-col items-end gap-0.5">
+          <span class="font-mono tabular-nums text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+            L {{ customer.totalSpent | number: '1.2-2' }}
+          </span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            {{ customer.salesCount }} ventas · {{ customer.ordersCount }} órdenes
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-customer>
+        <div class="flex items-center justify-end gap-1" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            (click)="onOpenDetail(customer)"
+            matTooltip="Ver detalle del cliente"
+            aria-label="Ver detalle del cliente"
+            class="p-2 min-h-[38px] min-w-[38px] rounded-lg text-slate-500 hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">visibility</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="onOpenPurchases(customer, $event)"
+            matTooltip="Ver historial de compras"
+            aria-label="Ver historial de compras"
+            class="p-2 min-h-[38px] min-w-[38px] rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-500/10 transition-colors cursor-pointer"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">shopping_bag</span>
+          </button>
+
+          <button
+            *hasPermission="'CUSTOMER_EDIT'"
+            type="button"
+            (click)="onEditCustomer(customer, $event)"
+            matTooltip="Editar cliente"
+            aria-label="Editar cliente"
+            class="p-2 min-h-[38px] min-w-[38px] rounded-lg text-slate-500 hover:text-sky-600 hover:bg-sky-500/10 transition-colors cursor-pointer"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">edit</span>
+          </button>
+
+          @if (canBlockOrDeactivate()) {
+            <button
+              type="button"
+              [matMenuTriggerFor]="statusMenu"
+              [disabled]="isUpdatingStatus() === customer.id"
+              matTooltip="Cambiar estado"
+              aria-label="Cambiar estado del cliente"
+              class="p-2 min-h-[38px] min-w-[38px] rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            >
+              <span class="mat-icon text-lg select-none" aria-hidden="true">more_vert</span>
+            </button>
+
+            <mat-menu #statusMenu="matMenu" class="rounded-xl">
+              @if (canChangeToActive()) {
+                <button
+                  mat-menu-item
+                  type="button"
+                  [disabled]="customer.statusCode === 'active'"
+                  (click)="onRequestStatusChange(customer, 'active')"
+                >
+                  <span class="mat-icon text-base text-emerald-600 mr-2" aria-hidden="true">check_circle</span>
+                  <span>Marcar Activo</span>
+                </button>
+              }
+              <button
+                mat-menu-item
+                type="button"
+                [disabled]="customer.statusCode === 'inactive'"
+                (click)="onRequestStatusChange(customer, 'inactive')"
+              >
+                <span class="mat-icon text-base text-slate-500 mr-2" aria-hidden="true">pause_circle</span>
+                <span>Marcar Inactivo</span>
+              </button>
+              <button
+                mat-menu-item
+                type="button"
+                [disabled]="customer.statusCode === 'blocked'"
+                (click)="onRequestStatusChange(customer, 'blocked')"
+              >
+                <span class="mat-icon text-base text-red-600 mr-2" aria-hidden="true">block</span>
+                <span class="text-red-600 dark:text-red-400">Bloquear cliente</span>
+              </button>
+            </mat-menu>
+          }
+        </div>
+      </ng-template>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

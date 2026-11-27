@@ -1,0 +1,416 @@
+<div class="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-50">
+  <!-- Enlace de salto accesible -->
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-primary focus:text-on-primary focus:font-medium focus:shadow-lg focus:outline-none"
+  >
+    Ir al contenido principal
+  </a>
+
+  <!-- Header Sticky Translúcido -->
+  <header
+    class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800/80"
+  >
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3">
+      <!-- Marca / Logo -->
+      <a
+        routerLink="/"
+        (click)="closeMobileMenu()"
+        class="inline-flex items-center gap-3 min-w-0 min-h-[44px] rounded-xl pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <img
+          [src]="brandingService.logoUrl()"
+          [alt]="brandingService.companyName() + ' Logo'"
+          (error)="onLogoError($event)"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain shrink-0 bg-slate-100 dark:bg-slate-900 p-0.5 border border-slate-200/70 dark:border-slate-800"
+        />
+        <div class="flex flex-col min-w-0">
+          <span class="font-display font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">
+            {{ brandingService.companyName() }}
+          </span>
+          <span class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 truncate leading-tight">
+            {{ brandingService.tagline() }}
+          </span>
+        </div>
+      </a>
+
+      <!-- Navegación Desktop -->
+      <nav aria-label="Navegación principal" class="hidden md:flex items-center gap-1">
+        <a
+          routerLink="/"
+          routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300 font-semibold"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          class="inline-flex items-center min-h-[44px] px-4 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Inicio
+        </a>
+        <a
+          routerLink="/catalogo"
+          routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300 font-semibold"
+          ariaCurrentWhenActive="page"
+          class="inline-flex items-center min-h-[44px] px-4 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Catálogo
+        </a>
+        <a
+          routerLink="/contacto"
+          routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300 font-semibold"
+          ariaCurrentWhenActive="page"
+          class="inline-flex items-center min-h-[44px] px-4 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Contacto
+        </a>
+      </nav>
+
+      <!-- Buscador Inline Desktop -->
+      <form
+        (ngSubmit)="onSearchSubmit()"
+        role="search"
+        aria-label="Buscar productos en el catálogo"
+        class="hidden lg:flex items-center flex-1 max-w-sm mx-2"
+      >
+        <div class="relative w-full flex items-center">
+          <input
+            type="search"
+            name="publicSearch"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Buscar teléfonos, marcas o SKU..."
+            aria-label="Buscar productos"
+            class="w-full h-11 pl-4 pr-12 rounded-xl text-sm bg-slate-100/90 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors motion-reduce:transition-none"
+          />
+          <button
+            type="submit"
+            aria-label="Ejecutar búsqueda"
+            class="absolute right-0.5 inline-flex items-center justify-center w-10 h-10 min-w-[44px] min-h-[44px] rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary dark:hover:text-primary-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <mat-icon aria-hidden="true">search</mat-icon>
+          </button>
+        </div>
+      </form>
+
+      <!-- Acciones Derecha: Tema, Carrito, Panel y Menú Móvil -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button
+          type="button"
+          (click)="themeService.toggleTheme()"
+          [attr.aria-label]="themeService.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          [title]="themeService.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+          class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon aria-hidden="true">{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+
+        <button
+          type="button"
+          data-testid="header-cart-btn"
+          (click)="cartService.toggleDrawer()"
+          [attr.aria-expanded]="cartService.drawerOpen()"
+          [attr.aria-label]="'Abrir carrito (' + cartService.itemCount() + ' productos)'"
+          title="Abrir carrito"
+          class="relative inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon aria-hidden="true">shopping_bag</mat-icon>
+          @if (cartService.itemCount() > 0) {
+            <span
+              data-testid="header-cart-badge"
+              class="absolute -top-0.5 -right-0.5 min-w-[20px] h-5 px-1.5 rounded-full bg-primary text-on-primary text-[11px] font-bold tabular-nums inline-flex items-center justify-center shadow-sm"
+            >
+              {{ cartService.itemCount() }}
+            </span>
+          }
+        </button>
+
+        <a
+          routerLink="/login"
+          class="hidden sm:inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200/90 dark:border-slate-800 hover:border-primary/40 hover:text-primary dark:hover:text-primary-300 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[16px] !w-4 !h-4" aria-hidden="true">lock_open</mat-icon>
+          <span>Panel</span>
+        </a>
+
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          aria-controls="public-mobile-menu"
+          [attr.aria-label]="mobileMenuOpen() ? 'Cerrar menú' : 'Abrir menú'"
+          class="md:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon aria-hidden="true">{{ mobileMenuOpen() ? 'close' : 'menu' }}</mat-icon>
+        </button>
+      </div>
+    </div>
+
+    <!-- Menú Móvil Colapsable -->
+    @if (mobileMenuOpen()) {
+      <div
+        id="public-mobile-menu"
+        class="md:hidden border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950 px-4 py-4 space-y-3"
+      >
+        <form
+          (ngSubmit)="onSearchSubmit()"
+          role="search"
+          aria-label="Buscar productos en el catálogo móvil"
+          class="relative flex items-center"
+        >
+          <input
+            type="search"
+            name="publicMobileSearch"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Buscar teléfonos, marcas o SKU..."
+            aria-label="Buscar productos"
+            class="w-full h-11 pl-4 pr-12 rounded-xl text-sm bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+          <button
+            type="submit"
+            aria-label="Ejecutar búsqueda"
+            class="absolute right-0.5 inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-slate-500 dark:text-slate-400 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <mat-icon aria-hidden="true">search</mat-icon>
+          </button>
+        </form>
+
+        <nav aria-label="Navegación móvil" class="flex flex-col gap-1">
+          <a
+            routerLink="/"
+            routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300 font-semibold"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+            (click)="closeMobileMenu()"
+            class="inline-flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Inicio
+          </a>
+          <a
+            routerLink="/catalogo"
+            routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300 font-semibold"
+            ariaCurrentWhenActive="page"
+            (click)="closeMobileMenu()"
+            class="inline-flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Catálogo
+          </a>
+          <a
+            routerLink="/contacto"
+            routerLinkActive="bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary-300 font-semibold"
+            ariaCurrentWhenActive="page"
+            (click)="closeMobileMenu()"
+            class="inline-flex items-center min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Contacto
+          </a>
+          <a
+            routerLink="/login"
+            (click)="closeMobileMenu()"
+            class="inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <mat-icon class="!text-[18px] !w-[18px] !h-[18px]" aria-hidden="true">lock_open</mat-icon>
+            <span>Panel</span>
+          </a>
+        </nav>
+      </div>
+    }
+  </header>
+
+  <!-- Contenido Principal -->
+  <main id="main-content" class="flex-1">
+    <router-outlet />
+  </main>
+
+  <!-- Footer Minimalista -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900/60 mt-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12">
+        <!-- Marca y Reseña -->
+        <div class="md:col-span-5 space-y-3">
+          <div class="flex items-center gap-3">
+            <img
+              [src]="brandingService.logoUrl()"
+              [alt]="brandingService.companyName() + ' Logo'"
+              (error)="onLogoError($event)"
+              class="w-9 h-9 rounded-xl object-contain bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200/70 dark:border-slate-700"
+            />
+            <div>
+              <p class="font-display font-bold text-base text-slate-900 dark:text-white">
+                {{ brandingService.companyName() }}
+              </p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ brandingService.tagline() }}
+              </p>
+            </div>
+          </div>
+          <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed max-w-md">
+            {{ brandingService.companyAbout() }}
+          </p>
+          <p class="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <mat-icon class="!text-[16px] !w-4 !h-4 text-primary dark:text-primary-300" aria-hidden="true">location_on</mat-icon>
+            <span>{{ brandingService.companyAddress() }}</span>
+          </p>
+        </div>
+
+        <!-- Explorar -->
+        <div class="md:col-span-3 space-y-3">
+          <h2 class="font-display text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-slate-200">
+            Explorar
+          </h2>
+          <ul class="space-y-1 text-sm">
+            <li>
+              <a
+                routerLink="/"
+                class="inline-flex items-center min-h-[44px] text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              >
+                Inicio
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/catalogo"
+                class="inline-flex items-center min-h-[44px] text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              >
+                Catálogo completo
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/contacto"
+                class="inline-flex items-center min-h-[44px] text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              >
+                Contacto
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/login"
+                class="inline-flex items-center min-h-[44px] text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              >
+                Panel administrativo
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Contacto y Redes -->
+        <div class="md:col-span-4 space-y-3">
+          <h2 class="font-display text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-slate-200">
+            Contacto
+          </h2>
+          <div class="space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
+            @if (brandingService.contact()?.email; as email) {
+              <a
+                [href]="'mailto:' + email"
+                class="flex items-center gap-2 min-h-[44px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]" aria-hidden="true">mail</mat-icon>
+                <span class="truncate">{{ email }}</span>
+              </a>
+            }
+            @if (brandingService.contact()?.phone; as phone) {
+              <a
+                [href]="'tel:' + phone"
+                class="flex items-center gap-2 min-h-[44px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+              >
+                <mat-icon class="!text-[18px] !w-[18px] !h-[18px]" aria-hidden="true">call</mat-icon>
+                <span>{{ phone }}</span>
+              </a>
+            }
+            @if (brandingService.contact()?.whatsapp; as wa) {
+              @if (whatsappUrl(); as waHref) {
+                <a
+                  [href]="waHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center gap-2 min-h-[44px] hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+                >
+                  <svg class="w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                    />
+                  </svg>
+                  <span>WhatsApp: {{ wa }}</span>
+                </a>
+              }
+            }
+          </div>
+
+          <!-- Redes Sociales -->
+          @if (whatsappUrl() || brandingService.social()?.facebookUrl || brandingService.social()?.instagramUrl) {
+            <div class="flex items-center gap-2 pt-2">
+              @if (whatsappUrl(); as waHref) {
+                <a
+                  [href]="waHref"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-emerald-500/50 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                    />
+                  </svg>
+                </a>
+              }
+              @if (brandingService.social()?.facebookUrl; as fbUrl) {
+                <a
+                  [href]="fbUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path
+                      d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z"
+                    />
+                  </svg>
+                </a>
+              }
+              @if (brandingService.social()?.instagramUrl; as igUrl) {
+                <a
+                  [href]="igUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                  </svg>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="mt-10 pt-6 border-t border-slate-200/70 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+        <p>© {{ currentYear }} {{ brandingService.companyName() }}. Todos los derechos reservados.</p>
+        <p>Inventario actualizado en tiempo real</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Botón Flotante de WhatsApp -->
+  @if (whatsappUrl(); as waHref) {
+    <a
+      [href]="waHref"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chatear por WhatsApp"
+      class="fixed bottom-5 right-5 z-40 inline-flex items-center justify-center min-w-[52px] min-h-[52px] px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-950/20 transition-transform hover:scale-105 motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+    >
+      <svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path
+          d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+        />
+      </svg>
+    </a>
+  }
+
+  <app-cart-drawer />
+</div>

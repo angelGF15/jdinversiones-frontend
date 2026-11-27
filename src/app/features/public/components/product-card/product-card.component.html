@@ -1,0 +1,110 @@
+<a
+  [routerLink]="['/productos', product().slug]"
+  class="group flex flex-col h-full bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl overflow-hidden transition-all duration-200 hover:border-primary/40 hover:shadow-lg hover:shadow-slate-900/5 dark:hover:shadow-black/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950 motion-reduce:transition-none"
+>
+  <!-- Contenedor visual del producto -->
+  <div class="relative w-full aspect-[4/3] bg-slate-100 dark:bg-slate-800/60 overflow-hidden">
+    @if (hasPrimaryImage()) {
+      <img
+        [src]="product().primaryImageUrl"
+        [alt]="product().name"
+        loading="lazy"
+        (error)="onPrimaryImgError()"
+        class="w-full h-full object-contain p-4 transition-all duration-300 motion-reduce:transition-none"
+        [class.group-hover:opacity-0]="hasSecondaryImage()"
+        [class.group-hover:scale-[1.03]]="!hasSecondaryImage()"
+      />
+      @if (hasSecondaryImage()) {
+        <img
+          [src]="product().secondaryImageUrl"
+          [alt]="product().name + ' vista alternativa'"
+          loading="lazy"
+          aria-hidden="true"
+          (error)="onSecondaryImgError()"
+          class="absolute inset-0 w-full h-full object-contain p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 motion-reduce:transition-none"
+        />
+      }
+    } @else {
+      <!-- Fallback SVG limpio cuando no hay imagen -->
+      <div class="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-500 p-4">
+        <svg
+          class="w-12 h-12 opacity-70"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="6" y="2" width="12" height="20" rx="2.5" />
+          <path d="M10 5h4" />
+          <circle cx="12" cy="18" r="0.8" fill="currentColor" />
+        </svg>
+        <span class="text-[11px] font-medium uppercase tracking-wider">Sin imagen</span>
+      </div>
+    }
+
+    @if (product().isFeatured && variant() === 'bento-featured') {
+      <span
+        class="absolute top-3 left-3 inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-primary text-on-primary shadow-sm"
+      >
+        Destacado
+      </span>
+    }
+  </div>
+
+  <!-- Contenido de tarjeta -->
+  <div
+    class="flex flex-col flex-1 gap-2"
+    [ngClass]="{
+      'p-5': variant() === 'bento-featured',
+      'p-3.5': variant() === 'bento-compact',
+      'p-4': variant() === 'standard'
+    }"
+  >
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <span class="text-[11px] font-semibold uppercase tracking-wider text-primary dark:text-primary-300 truncate">
+        {{ product().brandName }}
+      </span>
+      <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+        {{ product().categoryName }}
+      </span>
+    </div>
+
+    <h3
+      class="font-display font-semibold text-slate-900 dark:text-slate-50 line-clamp-2 group-hover:text-primary dark:group-hover:text-primary-300 transition-colors motion-reduce:transition-none"
+      [ngClass]="{
+        'text-lg sm:text-xl leading-snug': variant() === 'bento-featured',
+        'text-sm leading-snug': variant() === 'bento-compact',
+        'text-base leading-snug': variant() === 'standard'
+      }"
+    >
+      {{ product().name }}
+    </h3>
+
+    @if (variant() === 'bento-featured' && product().shortDescription) {
+      <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-2">
+        {{ product().shortDescription }}
+      </p>
+    }
+
+    <div class="mt-auto pt-3 flex items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800/80">
+      <span
+        class="font-display tabular-nums font-bold text-slate-900 dark:text-white"
+        [ngClass]="{
+          'text-xl': variant() === 'bento-featured',
+          'text-sm sm:text-base': variant() === 'bento-compact',
+          'text-base sm:text-lg': variant() === 'standard'
+        }"
+      >
+        {{ formattedPrice() }}
+      </span>
+
+      <app-stock-badge
+        [status]="product().availabilityStatus"
+        [stock]="product().stockAvailable"
+      />
+    </div>
+  </div>
+</a>

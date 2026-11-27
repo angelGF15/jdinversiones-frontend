@@ -1,0 +1,532 @@
+<div class="lot-form-page flex flex-col gap-6 w-full mx-auto">
+  <!-- Breadcrumbs -->
+  <nav aria-label="Ruta de navegación" class="flex items-center gap-2 text-xs font-medium">
+    <a
+      routerLink="/admin/inventory/lots"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary-300 hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span class="mat-icon text-base select-none flex-shrink-0" aria-hidden="true">arrow_back</span>
+      <span>Lotes</span>
+    </a>
+    <span class="text-slate-300 dark:text-slate-700 select-none" aria-hidden="true">/</span>
+    <span class="text-slate-800 dark:text-slate-200 font-semibold truncate">
+      {{ isEditMode() ? (lot()?.lotNumber || 'Editar Lote') : 'Registrar Lote' }}
+    </span>
+  </nav>
+
+  <!-- Cabecera -->
+  <header
+    class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pb-2 border-b border-slate-200/60 dark:border-slate-800/60"
+  >
+    <div>
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          {{ isEditMode() ? 'Editar Lote' : 'Registrar Nuevo Lote' }}
+        </h1>
+        @if (isEditMode() && lot()) {
+          @if (lot()!.hasMovements) {
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">lock</span>
+              <span>Costo Inmutable ({{ lot()!.movementsCount }} mov.)</span>
+            </span>
+          } @else {
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">lock_open</span>
+              <span>Sin movimientos (Costo editable)</span>
+            </span>
+          }
+        }
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+        {{
+          isEditMode()
+            ? 'Actualiza el código de remesa, fecha de fabricación o costo unitario (si aún no registra movimientos).'
+            : 'Asocia una remesa a un producto, define su costo real de adquisición y distribuye las unidades iniciales.'
+        }}
+      </p>
+    </div>
+  </header>
+
+  <!-- Banner Prerrequisito: Sin almacén principal activo (solo creación) -->
+  @if (showMissingMainWarehouseBanner()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-sm"
+    >
+      <div class="flex items-start gap-3">
+        <span class="mat-icon text-xl text-amber-600 dark:text-amber-400 select-none mt-0.5" aria-hidden="true">
+          warning
+        </span>
+        <div class="space-y-0.5">
+          <p class="font-semibold">No existe un almacén principal activo</p>
+          <p class="text-xs text-amber-800 dark:text-amber-300/90">
+            Para registrar nuevos lotes debe existir al menos un almacén con estado Activo designado como principal.
+          </p>
+        </div>
+      </div>
+      <a
+        routerLink="/admin/inventory/warehouses"
+        class="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-2xs transition-colors flex-shrink-0"
+      >
+        <span class="mat-icon text-base select-none" aria-hidden="true">warehouse</span>
+        <span>Configurar Almacén Principal</span>
+      </a>
+    </div>
+  }
+
+  <!-- Banner de error HTTP -->
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none flex-shrink-0" aria-hidden="true">
+          error_outline
+        </span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="errorMessage.set(null)"
+        class="text-red-500 hover:text-red-700 dark:hover:text-red-300 p-1.5 rounded-lg flex items-center justify-center cursor-pointer"
+        aria-label="Cerrar alerta"
+      >
+        <span class="mat-icon text-base select-none" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <!-- Skeleton de Carga -->
+  @if (isLoading()) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+      <div class="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+        <div class="h-5 w-40 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-11 rounded-xl bg-slate-100 dark:bg-slate-800/60"></div>
+        <div class="h-11 rounded-xl bg-slate-100 dark:bg-slate-800/60"></div>
+        <div class="h-11 rounded-xl bg-slate-100 dark:bg-slate-800/60"></div>
+      </div>
+      <div class="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-4">
+        <div class="h-5 w-52 rounded bg-slate-200 dark:bg-slate-800"></div>
+        <div class="h-32 rounded-xl bg-slate-100 dark:bg-slate-800/60"></div>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="w-full flex flex-col gap-6" novalidate>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- ==================== SECCIÓN 1: DATOS DE LA REMESA (5 cols) ==================== -->
+        <section
+          aria-label="Datos de la remesa"
+          class="lg:col-span-5 form-section-card p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-5"
+        >
+          <div class="pb-3 border-b border-slate-100 dark:border-slate-800">
+            <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+              Datos de la Remesa
+            </h2>
+          </div>
+
+          <!-- Producto Asociado -->
+          @if (isEditMode()) {
+            <div
+              class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-1.5"
+            >
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Producto asociado (solo lectura)
+              </span>
+              <p class="text-sm font-bold text-slate-900 dark:text-white">
+                {{ lot()?.productName || '—' }}
+              </p>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span
+                  class="px-2 py-0.5 rounded-md font-mono font-semibold bg-primary/10 text-primary-700 dark:text-primary-300"
+                >
+                  {{ lot()?.productSku }}
+                </span>
+                @if (lot()?.productPrice !== undefined) {
+                  <span class="font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                    PVP ref.: L {{ lot()!.productPrice! | number: '1.2-2' }}
+                  </span>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="space-y-2">
+              <label for="lot-product" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Producto <span class="text-red-500" aria-hidden="true">*</span>
+              </label>
+
+              <!-- Filtro rápido de productos -->
+              <div class="relative">
+                <span
+                  class="mat-icon text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none select-none"
+                  aria-hidden="true"
+                >
+                  search
+                </span>
+                <input
+                  type="text"
+                  [value]="productSearchTerm()"
+                  (input)="onProductSearchChange($any($event.target).value)"
+                  placeholder="Filtrar producto por nombre o SKU..."
+                  aria-label="Filtrar selector de productos"
+                  class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+                />
+              </div>
+
+              <div class="relative">
+                <select
+                  id="lot-product"
+                  formControlName="productId"
+                  aria-required="true"
+                  [attr.aria-invalid]="form.controls.productId.invalid && form.controls.productId.touched"
+                  [attr.aria-describedby]="form.controls.productId.invalid && form.controls.productId.touched ? 'lot-product-error' : null"
+                  class="input-field w-full min-h-[44px] pl-3.5 pr-9 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 appearance-none cursor-pointer"
+                  [class.border-red-400]="form.controls.productId.invalid && form.controls.productId.touched"
+                >
+                  <option value="">Selecciona un producto...</option>
+                  @for (prod of filteredProducts(); track prod.id) {
+                    <option [value]="prod.id">
+                      {{ prod.sku }} — {{ prod.name }}{{ prod.statusCode !== 'active' ? ' (' + prod.statusCode + ')' : '' }}
+                    </option>
+                  }
+                </select>
+                <span
+                  class="mat-icon text-lg text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none select-none"
+                  aria-hidden="true"
+                >
+                  expand_more
+                </span>
+              </div>
+
+              @if (form.controls.productId.invalid && form.controls.productId.touched) {
+                <p id="lot-product-error" role="alert" class="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                  <span class="mat-icon text-sm select-none" aria-hidden="true">error</span>
+                  <span>Debes seleccionar un producto del catálogo.</span>
+                </p>
+              }
+            </div>
+          }
+
+          <!-- Número de Lote -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="lot-number" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Número de Lote <span class="text-red-500" aria-hidden="true">*</span>
+              </label>
+              <span class="text-[11px] text-slate-400 font-mono">
+                {{ form.controls.lotNumber.value?.length || 0 }}/50
+              </span>
+            </div>
+
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <span class="mat-icon text-lg select-none" aria-hidden="true">qr_code_2</span>
+              </div>
+              <input
+                id="lot-number"
+                type="text"
+                maxlength="50"
+                formControlName="lotNumber"
+                placeholder="Ej. LOT-2026-001"
+                aria-required="true"
+                [attr.aria-invalid]="form.controls.lotNumber.invalid && form.controls.lotNumber.touched"
+                [attr.aria-describedby]="form.controls.lotNumber.invalid && form.controls.lotNumber.touched ? 'lot-number-error' : null"
+                class="input-field w-full min-h-[44px] pl-10 pr-3.5 py-2.5 text-sm font-mono font-semibold rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
+                [class.border-red-400]="form.controls.lotNumber.invalid && form.controls.lotNumber.touched"
+              />
+            </div>
+
+            @if (form.controls.lotNumber.invalid && form.controls.lotNumber.touched) {
+              <p id="lot-number-error" role="alert" class="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                <span class="mat-icon text-sm select-none" aria-hidden="true">error</span>
+                @if (form.controls.lotNumber.errors?.['required']) {
+                  <span>El número de lote es obligatorio.</span>
+                } @else if (form.controls.lotNumber.errors?.['minlength']) {
+                  <span>Debe tener al menos 2 caracteres.</span>
+                } @else if (form.controls.lotNumber.errors?.['maxlength']) {
+                  <span>Máximo 50 caracteres permitidos.</span>
+                } @else if (form.controls.lotNumber.errors?.['serverConflict']) {
+                  <span>{{ form.controls.lotNumber.getError('serverConflict') }}</span>
+                }
+              </p>
+            }
+          </div>
+
+          <!-- Costo Unitario -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="lot-cost" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Costo Unitario (HNL) <span class="text-red-500" aria-hidden="true">*</span>
+              </label>
+
+              @if (estimatedMarginPercent() !== null) {
+                <span
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold tabular-nums"
+                  [ngClass]="
+                    estimatedMarginPercent()! >= 0
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                      : 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300'
+                  "
+                >
+                  Margen est.: {{ estimatedMarginPercent()! | number: '1.1-1' }}%
+                </span>
+              }
+            </div>
+
+            <div
+              class="relative flex items-stretch rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden focus-within:ring-2 focus-within:ring-primary/25 focus-within:border-primary"
+              [class.border-red-400]="form.controls.costPrice.invalid && form.controls.costPrice.touched"
+              [class.bg-slate-100]="isCostLocked()"
+              [class.dark:bg-slate-800/60]="isCostLocked()"
+            >
+              <span
+                class="inline-flex items-center px-3.5 text-sm font-mono font-bold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 border-r border-slate-200 dark:border-slate-800 select-none"
+              >
+                L
+              </span>
+              <input
+                id="lot-cost"
+                type="number"
+                min="0"
+                step="0.01"
+                formControlName="costPrice"
+                placeholder="0.00"
+                aria-required="true"
+                [attr.aria-invalid]="form.controls.costPrice.invalid && form.controls.costPrice.touched"
+                [attr.aria-describedby]="isCostLocked() ? 'lot-cost-locked-msg' : (form.controls.costPrice.invalid && form.controls.costPrice.touched ? 'lot-cost-error' : null)"
+                class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2.5 text-sm font-mono font-bold tabular-nums border-0 bg-transparent text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-70"
+              />
+              @if (isCostLocked()) {
+                <span
+                  class="inline-flex items-center px-3 text-amber-600 dark:text-amber-400"
+                  matTooltip="Costo bloqueado por movimientos"
+                >
+                  <span class="mat-icon text-base select-none" aria-hidden="true">lock</span>
+                </span>
+              }
+            </div>
+
+            <!-- Sugerencia visual de costo referencial en creación -->
+            @if (!isEditMode() && selectedProduct()?.costPrice !== null && selectedProduct()?.costPrice !== undefined) {
+              <div class="flex items-center justify-between gap-2 pt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <span class="font-mono tabular-nums">
+                  Costo ref. producto: L {{ selectedProduct()!.costPrice! | number: '1.2-2' }}
+                  · PVP: L {{ selectedProduct()!.price | number: '1.2-2' }}
+                </span>
+                <button
+                  type="button"
+                  (click)="applySuggestedCost()"
+                  class="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Usar sugerido
+                </button>
+              </div>
+            }
+
+            <!-- Aviso de inmutabilidad en edición -->
+            @if (isCostLocked()) {
+              <p
+                id="lot-cost-locked-msg"
+                class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-300"
+              >
+                <span class="mat-icon text-sm select-none mt-0.5" aria-hidden="true">lock</span>
+                <span>Costo unitario bloqueado porque este lote ya registra movimientos de inventario.</span>
+              </p>
+            }
+
+            @if (form.controls.costPrice.invalid && form.controls.costPrice.touched) {
+              <p id="lot-cost-error" role="alert" class="text-xs text-red-600 dark:text-red-400 flex items-center gap-1.5">
+                <span class="mat-icon text-sm select-none" aria-hidden="true">error</span>
+                @if (form.controls.costPrice.errors?.['required']) {
+                  <span>El costo unitario es obligatorio.</span>
+                } @else if (form.controls.costPrice.errors?.['min']) {
+                  <span>El costo unitario debe ser mayor o igual a 0.</span>
+                } @else if (form.controls.costPrice.errors?.['pattern']) {
+                  <span>Máximo 2 decimales permitidos.</span>
+                } @else if (form.controls.costPrice.errors?.['serverConflict']) {
+                  <span>{{ form.controls.costPrice.getError('serverConflict') }}</span>
+                }
+              </p>
+            }
+          </div>
+
+          <!-- Fecha de Fabricación -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="lot-mfg-date" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Fecha de Fabricación <span class="text-slate-400 font-normal">(opcional)</span>
+              </label>
+              @if (form.controls.manufacturingDate.value) {
+                <button
+                  type="button"
+                  (click)="clearManufacturingDate()"
+                  class="text-xs font-medium text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                >
+                  Limpiar
+                </button>
+              }
+            </div>
+            <input
+              id="lot-mfg-date"
+              type="date"
+              formControlName="manufacturingDate"
+              class="input-field w-full min-h-[44px] px-3.5 py-2.5 text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+            />
+          </div>
+
+          <!-- Motivo Inicial (Solo creación) -->
+          @if (!isEditMode()) {
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label for="lot-initial-reason" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Motivo de Ingreso Inicial <span class="text-slate-400 font-normal">(opcional)</span>
+                </label>
+                <span class="text-[11px] text-slate-400 font-mono">
+                  {{ form.controls.initialReason.value?.length || 0 }}/150
+                </span>
+              </div>
+              <input
+                id="lot-initial-reason"
+                type="text"
+                maxlength="150"
+                formControlName="initialReason"
+                placeholder="Ej. Compra a proveedor #FAC-1042"
+                class="input-field w-full min-h-[44px] px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400"
+              />
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                Si se omite, el sistema registrará automáticamente "Ingreso inicial de lote ...".
+              </p>
+            </div>
+          }
+        </section>
+
+        <!-- ==================== SECCIÓN 2: DISTRIBUCIÓN (CREAR) / EXISTENCIAS (EDITAR) (7 cols) ==================== -->
+        <section
+          class="lg:col-span-7 form-section-card p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs"
+        >
+          @if (!isEditMode()) {
+            <app-lot-distribution-editor
+              [warehouses]="activeWarehouses()"
+              [costPrice]="currentCostPrice()"
+              [disabled]="!hasMainActiveWarehouse() || isSubmitting()"
+              (distributionsChange)="onDistributionsChange($event)"
+              (validityChange)="onDistributionValidityChange($event)"
+            />
+          } @else {
+            <div class="flex flex-col gap-5">
+              <div
+                class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800"
+              >
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                    Existencias Actuales del Lote
+                  </h2>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Resumen de saldos por almacén (solo lectura).
+                  </p>
+                </div>
+
+                @if (lot()) {
+                  <a
+                    routerLink="/admin/inventory/movements"
+                    [queryParams]="{ tab: 'kardex', lotId: lot()!.id }"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-semibold bg-primary/10 text-primary-700 hover:bg-primary/20 dark:bg-primary-900/30 dark:text-primary-300 transition-colors"
+                  >
+                    <span class="mat-icon text-base select-none" aria-hidden="true">insights</span>
+                    <span>Ir a Movimientos / Kardex</span>
+                  </a>
+                }
+              </div>
+
+              <div
+                class="flex items-start gap-2.5 p-3.5 rounded-xl bg-cyan-50/80 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/50 text-cyan-900 dark:text-cyan-200 text-xs"
+              >
+                <span class="mat-icon text-base text-cyan-600 dark:text-cyan-400 select-none mt-0.5" aria-hidden="true">
+                  info
+                </span>
+                <span>
+                  Para ajustar cantidades de inventario utiliza el módulo de <strong>Movimientos / Kardex</strong>.
+                </span>
+              </div>
+
+              @if (lot()?.stocks?.length) {
+                <div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr class="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        <th scope="col" class="py-2.5 px-3.5">Almacén</th>
+                        <th scope="col" class="py-2.5 px-3.5 text-right">Disponible</th>
+                        <th scope="col" class="py-2.5 px-3.5 text-right">Reservado</th>
+                        <th scope="col" class="py-2.5 px-3.5 text-center">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                      @for (st of lot()!.stocks; track st.warehouseId) {
+                        <tr>
+                          <td class="py-2.5 px-3.5 font-medium text-slate-800 dark:text-slate-200">
+                            {{ st.warehouseName }}
+                            @if (st.isMainWarehouse) {
+                              <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/10 text-primary-700 dark:text-primary-300">
+                                Principal
+                              </span>
+                            }
+                          </td>
+                          <td class="py-2.5 px-3.5 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                            {{ st.quantityAvailable | number }}
+                          </td>
+                          <td class="py-2.5 px-3.5 text-right font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                            {{ st.quantityReserved | number }}
+                          </td>
+                          <td class="py-2.5 px-3.5 text-center">
+                            @if (st.quantityAvailable === 0) {
+                              <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300">
+                                Agotado
+                              </span>
+                            } @else if (st.isLowStock) {
+                              <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
+                                Stock bajo
+                              </span>
+                            } @else {
+                              <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                                Óptimo
+                              </span>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="text-xs text-slate-500 dark:text-slate-400 py-4 text-center">
+                  Este lote aún no tiene existencias registradas en ningún almacén.
+                </p>
+              }
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- Barra Sticky Inferior -->
+      <app-form-actions-dock
+        [isEditMode]="isEditMode()"
+        [isSubmitting]="isSubmitting()"
+        [isLoading]="isLoading()"
+        [isDirty]="isDirty()"
+        [isValid]="form.valid && (isEditMode() || isDistributionValid())"
+        [canSubmit]="canSubmitForm()"
+        backRoute="/admin/inventory/lots"
+        backLabel="Volver a Lotes"
+        [submitLabel]="isEditMode() ? 'Guardar Cambios' : 'Registrar Lote'"
+        [submitIcon]="isEditMode() ? 'save' : 'add_box'"
+        (discardTriggered)="discard()"
+      />
+    </form>
+  }
+</div>

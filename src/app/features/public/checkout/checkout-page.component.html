@@ -1,0 +1,1015 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+  <!-- Breadcrumb -->
+  <nav aria-label="Ruta de navegación" class="mb-6">
+    <ol class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <li>
+        <a
+          routerLink="/"
+          class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+        >
+          Inicio
+        </a>
+      </li>
+      <li aria-hidden="true">/</li>
+      <li>
+        <a
+          routerLink="/carrito"
+          class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+        >
+          Carrito
+        </a>
+      </li>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" class="font-medium text-slate-900 dark:text-slate-100">
+        Checkout
+      </li>
+    </ol>
+  </nav>
+
+  <!-- Carga inicial -->
+  @if (cartService.loading() && cartService.items().length === 0) {
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8" aria-label="Cargando checkout" aria-busy="true">
+      <div class="lg:col-span-7 space-y-4">
+        <div class="h-14 rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+        <div class="h-96 rounded-3xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+      </div>
+      <div class="lg:col-span-5">
+        <div class="h-80 rounded-3xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+      </div>
+    </div>
+  } @else if (isEmptyCart()) {
+    <!-- Estado Carrito Vacío -->
+    <section
+      aria-labelledby="checkout-empty-heading"
+      data-testid="checkout-empty-state"
+      class="max-w-xl mx-auto my-12 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 sm:p-12 text-center space-y-5 shadow-sm"
+    >
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300">
+        <mat-icon class="!text-[34px]" aria-hidden="true">shopping_cart</mat-icon>
+      </div>
+      <div class="space-y-2">
+        <h1
+          id="checkout-empty-heading"
+          class="font-display font-bold text-2xl sm:text-3xl text-slate-950 dark:text-white"
+        >
+          Tu carrito está vacío
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400">
+          Agrega al menos un producto desde nuestro catálogo antes de completar tus datos de envío y pago.
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <a
+          routerLink="/catalogo"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-display font-semibold text-sm shadow-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[18px]" aria-hidden="true">storefront</mat-icon>
+          <span>Explorar catálogo</span>
+        </a>
+        <a
+          routerLink="/carrito"
+          class="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span>Ir al carrito</span>
+        </a>
+      </div>
+    </section>
+  } @else {
+    <!-- Título + Stepper Visual 2 Pasos -->
+    <div class="space-y-6 pb-6 border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="space-y-1">
+        <h1 class="font-display font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight text-slate-950 dark:text-white">
+          Finalizar pedido
+        </h1>
+        <p class="text-sm text-slate-600 dark:text-slate-400">
+          Completa los 2 pasos para registrar tu orden. Sin cobros automáticos ni creación obligatoria de cuenta.
+        </p>
+      </div>
+
+      <nav aria-label="Progreso del checkout">
+        <ol class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <li>
+            <button
+              type="button"
+              data-testid="stepper-step-1"
+              (click)="onStepIndicatorClick(1)"
+              [attr.aria-current]="currentStep() === 1 ? 'step' : null"
+              class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border text-left min-h-[56px] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              [ngClass]="
+                currentStep() === 1
+                  ? 'border-primary bg-primary/5 dark:bg-primary/15 text-slate-950 dark:text-white'
+                  : 'border-emerald-200 dark:border-emerald-900/60 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-primary/40'
+              "
+            >
+              <span
+                class="inline-flex items-center justify-center w-9 h-9 rounded-xl font-display font-bold text-sm shrink-0 tabular-nums"
+                [ngClass]="
+                  currentStep() === 1
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-emerald-600 text-white'
+                "
+              >
+                @if (currentStep() === 2) {
+                  <mat-icon class="!text-[18px]" aria-hidden="true">check</mat-icon>
+                } @else {
+                  1
+                }
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display font-semibold text-sm">1. Contacto y entrega</span>
+                <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Datos personales y dirección en Honduras
+                </span>
+              </span>
+            </button>
+          </li>
+
+          <li>
+            <button
+              type="button"
+              data-testid="stepper-step-2"
+              (click)="onStepIndicatorClick(2)"
+              [attr.aria-current]="currentStep() === 2 ? 'step' : null"
+              class="w-full flex items-center gap-3.5 p-3.5 rounded-2xl border text-left min-h-[56px] transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              [ngClass]="
+                currentStep() === 2
+                  ? 'border-primary bg-primary/5 dark:bg-primary/15 text-slate-950 dark:text-white'
+                  : 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:border-primary/40'
+              "
+            >
+              <span
+                class="inline-flex items-center justify-center w-9 h-9 rounded-xl font-display font-bold text-sm shrink-0 tabular-nums"
+                [ngClass]="
+                  currentStep() === 2
+                    ? 'bg-primary text-on-primary'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                "
+              >
+                2
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display font-semibold text-sm">2. Pago asistido</span>
+                <span class="block text-xs text-slate-500 dark:text-slate-400 truncate">
+                  Método de pago directo y confirmación
+                </span>
+              </span>
+            </button>
+          </li>
+        </ol>
+      </nav>
+    </div>
+
+    <!-- Alerta de problemas de stock -->
+    @if (cartService.hasStockIssues()) {
+      <div
+        role="alert"
+        class="mt-6 p-4 rounded-2xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div class="flex items-start gap-2.5">
+          <mat-icon class="!text-[20px] text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true">warning_amber</mat-icon>
+          <p class="text-sm">
+            Algunos productos en tu carrito superan las existencias actuales. Ajusta tu carrito antes de confirmar.
+          </p>
+        </div>
+        <a
+          routerLink="/carrito"
+          class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+        >
+          Revisar carrito
+        </a>
+      </div>
+    }
+
+    <!-- Grid Principal: Formulario Izquierda + Resumen + WhatsApp Sticky Derecha -->
+    <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <form
+        [formGroup]="checkoutForm"
+        (ngSubmit)="submitOrder()"
+        novalidate
+        class="lg:col-span-7 space-y-6"
+      >
+        <!-- ================================================================ -->
+        <!-- PASO 1: CONTACTO Y ENTREGA                                       -->
+        <!-- ================================================================ -->
+        @if (currentStep() === 1) {
+          <!-- Datos de Contacto -->
+          <section
+            formGroupName="contact"
+            aria-labelledby="checkout-contact-heading"
+            data-testid="checkout-step-1"
+            class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-5 shadow-sm"
+          >
+            <div>
+              <h2
+                id="checkout-contact-heading"
+                class="font-display font-bold text-lg sm:text-xl text-slate-950 dark:text-white"
+              >
+                Datos de contacto
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Ingresa al menos un correo electrónico o número de teléfono/WhatsApp para confirmar tu pedido.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="checkout-first-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Nombre <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="checkout-first-name"
+                  type="text"
+                  formControlName="firstName"
+                  autocomplete="given-name"
+                  placeholder="Ej. Carlos"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                />
+                @if (isFieldInvalid(contactGroup, 'firstName', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Ingresa tu nombre (mínimo 2 caracteres).
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="checkout-last-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Apellido <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="checkout-last-name"
+                  type="text"
+                  formControlName="lastName"
+                  autocomplete="family-name"
+                  placeholder="Ej. Mendoza"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                />
+                @if (isFieldInvalid(contactGroup, 'lastName', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Ingresa tu apellido (mínimo 2 caracteres).
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="checkout-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Correo electrónico
+                </label>
+                <input
+                  id="checkout-email"
+                  type="email"
+                  formControlName="email"
+                  autocomplete="email"
+                  placeholder="carlos@ejemplo.com"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                />
+                @if (isFieldInvalid(contactGroup, 'email', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Ingresa un correo electrónico válido.
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="checkout-phone" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Teléfono / WhatsApp
+                </label>
+                <input
+                  id="checkout-phone"
+                  type="tel"
+                  formControlName="phone"
+                  autocomplete="tel"
+                  placeholder="9988-7766"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                />
+                @if (isFieldInvalid(contactGroup, 'phone', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Ingresa un número telefónico válido (al menos 7 dígitos).
+                  </p>
+                }
+              </div>
+            </div>
+
+            @if (showContactGroupError()) {
+              <div
+                role="alert"
+                data-testid="at-least-one-contact-error"
+                class="p-3 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2"
+              >
+                <mat-icon class="!text-[17px] shrink-0" aria-hidden="true">error_outline</mat-icon>
+                <span>Debes proporcionar al menos un correo electrónico o un teléfono para contactarte.</span>
+              </div>
+            }
+          </section>
+
+          <!-- Dirección de Envío en Cascada -->
+          <section
+            formGroupName="shippingAddress"
+            aria-labelledby="checkout-shipping-heading"
+            class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-5 shadow-sm"
+          >
+            <div>
+              <h2
+                id="checkout-shipping-heading"
+                class="font-display font-bold text-lg sm:text-xl text-slate-950 dark:text-white"
+              >
+                Dirección de entrega
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Selecciona tu departamento y ciudad para coordinar el envío o entrega local.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <label for="shipping-department" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Departamento <span class="text-rose-600">*</span>
+                </label>
+                <select
+                  id="shipping-department"
+                  data-testid="shipping-department-select"
+                  formControlName="department"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                >
+                  <option value="">Selecciona departamento</option>
+                  @for (dep of departments; track dep.department) {
+                    <option [value]="dep.department">{{ dep.department }}</option>
+                  }
+                </select>
+                @if (isFieldInvalid(shippingAddressGroup, 'department', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Selecciona un departamento.
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="shipping-city" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Ciudad / Municipio <span class="text-rose-600">*</span>
+                </label>
+                <select
+                  id="shipping-city"
+                  data-testid="shipping-city-select"
+                  formControlName="city"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                >
+                  <option value="">
+                    {{ shippingCities().length > 0 ? 'Selecciona ciudad' : 'Elige primero un departamento' }}
+                  </option>
+                  @for (city of shippingCities(); track city) {
+                    <option [value]="city">{{ city }}</option>
+                  }
+                  @if (shippingCities().length > 0) {
+                    <option [value]="otherCityValue">Otra ciudad / municipio</option>
+                  }
+                </select>
+                @if (isFieldInvalid(shippingAddressGroup, 'city', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Selecciona una ciudad o municipio.
+                  </p>
+                }
+              </div>
+
+              @if (shippingUseCustomCity()) {
+                <div class="sm:col-span-2 space-y-1.5">
+                  <label for="shipping-custom-city" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Especifica tu ciudad o municipio <span class="text-rose-600">*</span>
+                  </label>
+                  <input
+                    id="shipping-custom-city"
+                    type="text"
+                    formControlName="customCity"
+                    placeholder="Nombre de tu ciudad o municipio"
+                    class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                  />
+                  @if (isFieldInvalid(shippingAddressGroup, 'customCity', 1)) {
+                    <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                      Indica el nombre de tu ciudad (mínimo 2 caracteres).
+                    </p>
+                  }
+                </div>
+              }
+
+              <div class="sm:col-span-2 space-y-1.5">
+                <label for="shipping-address-line" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Dirección exacta y referencias <span class="text-rose-600">*</span>
+                </label>
+                <input
+                  id="shipping-address-line"
+                  type="text"
+                  formControlName="addressLine"
+                  autocomplete="street-address"
+                  placeholder="Colonia, bloque, número de casa y punto de referencia"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                />
+                @if (isFieldInvalid(shippingAddressGroup, 'addressLine', 1)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Ingresa una dirección con al menos 5 caracteres.
+                  </p>
+                }
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="shipping-country" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  País
+                </label>
+                <input
+                  id="shipping-country"
+                  type="text"
+                  formControlName="country"
+                  readonly
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-not-allowed"
+                />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="shipping-postal-code" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  Código postal <span class="font-normal text-slate-400">(opcional)</span>
+                </label>
+                <input
+                  id="shipping-postal-code"
+                  type="text"
+                  formControlName="postalCode"
+                  autocomplete="postal-code"
+                  placeholder="Ej. 11101"
+                  class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary"
+                />
+              </div>
+            </div>
+
+            <!-- Checkbox Guardar Datos -->
+            <div class="pt-3 border-t border-slate-200/80 dark:border-slate-800">
+              <label
+                for="checkout-save-customer"
+                class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 cursor-pointer hover:border-primary/40 transition-colors"
+              >
+                <input
+                  id="checkout-save-customer"
+                  type="checkbox"
+                  [formControl]="checkoutForm.controls.saveCustomer"
+                  class="mt-0.5 w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary shrink-0"
+                />
+                <span class="space-y-0.5">
+                  <span class="block text-sm font-semibold text-slate-900 dark:text-white">
+                    Guardar mis datos para futuras compras
+                  </span>
+                  <span class="block text-xs text-slate-600 dark:text-slate-400">
+                    Guarda tu contacto y dirección para agilizar próximas compras (no crea contraseña ni cuenta).
+                  </span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <a
+              routerLink="/carrito"
+              class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <mat-icon class="!text-[18px]" aria-hidden="true">arrow_back</mat-icon>
+              <span>Volver al carrito</span>
+            </a>
+
+            <button
+              type="button"
+              data-testid="continue-to-payment-btn"
+              (click)="goToStep2()"
+              class="inline-flex items-center justify-center gap-2 min-h-[52px] px-7 rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-display font-semibold text-sm sm:text-base shadow-md shadow-primary/20 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+            >
+              <span>Continuar al pago</span>
+              <mat-icon class="!text-[19px]" aria-hidden="true">arrow_forward</mat-icon>
+            </button>
+          </div>
+        } @else {
+          <!-- ================================================================ -->
+          <!-- PASO 2: PAGO ASISTIDO                                            -->
+          <!-- ================================================================ -->
+          <div data-testid="checkout-step-2" class="space-y-6">
+            <!-- Banner Modelo Pago Directo -->
+            <div
+              role="note"
+              data-testid="assisted-payment-banner"
+              class="rounded-2xl border border-primary/25 dark:border-primary/40 bg-primary/5 dark:bg-primary/15 p-4 sm:p-5 flex items-start gap-3.5"
+            >
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/15 text-primary dark:text-primary-300 shrink-0">
+                <mat-icon aria-hidden="true">verified_user</mat-icon>
+              </span>
+              <div class="space-y-1">
+                <p class="font-display font-bold text-sm sm:text-base text-slate-950 dark:text-white">
+                  Pago directo a {{ brandingService.companyName() }}
+                </p>
+                <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  Al confirmar, tu pedido quedará registrado en estado <strong>Pendiente</strong> sin cobros automáticos en línea. Nuestro equipo validará tu comprobante y coordinará la entrega directamente por WhatsApp o correo electrónico.
+                </p>
+              </div>
+            </div>
+
+            <!-- Selección de Método de Pago -->
+            <section
+              aria-labelledby="checkout-payment-heading"
+              class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-5 shadow-sm"
+            >
+              <div>
+                <h2
+                  id="checkout-payment-heading"
+                  class="font-display font-bold text-lg sm:text-xl text-slate-950 dark:text-white"
+                >
+                  Método de pago
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                  Elige cómo prefieres realizar el pago para ver las instrucciones exactas.
+                </p>
+              </div>
+
+              @if (paymentMethodsLoading()) {
+                <div class="space-y-3" aria-busy="true">
+                  <div class="h-16 rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                  <div class="h-16 rounded-2xl skeleton-shimmer-light dark:skeleton-shimmer"></div>
+                </div>
+              } @else if (paymentMethodsError(); as pmErr) {
+                <div role="alert" class="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-sm flex flex-wrap items-center justify-between gap-3">
+                  <span>{{ pmErr }}</span>
+                  <button
+                    type="button"
+                    (click)="loadPaymentMethods()"
+                    class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl bg-primary text-on-primary text-xs font-semibold"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              } @else if (paymentMethods().length === 0) {
+                <div role="status" class="p-4 rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 text-sm">
+                  No hay métodos de pago activos configurados en este momento. Contáctanos por WhatsApp para asistirte.
+                </div>
+              } @else {
+                <div role="radiogroup" aria-label="Métodos de pago disponibles" class="space-y-3">
+                  @for (method of paymentMethods(); track method.id) {
+                    <label
+                      [attr.data-testid]="'payment-method-card-' + method.id"
+                      class="block rounded-2xl border p-4 cursor-pointer transition-colors motion-reduce:transition-none"
+                      [ngClass]="
+                        selectedPaymentMethodId() === method.id
+                          ? 'border-primary bg-primary/5 dark:bg-primary/15 ring-1 ring-primary'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40 hover:border-primary/40'
+                      "
+                    >
+                      <div class="flex items-start gap-3">
+                        <input
+                          type="radio"
+                          name="paymentMethodId"
+                          formControlName="paymentMethodId"
+                          [value]="method.id"
+                          (change)="selectPaymentMethod(method.id)"
+                          class="mt-1 w-4 h-4 text-primary border-slate-300 dark:border-slate-600 focus:ring-primary shrink-0"
+                        />
+                        <div class="flex-1 min-w-0 space-y-2">
+                          <span class="block font-display font-semibold text-sm sm:text-base text-slate-950 dark:text-white">
+                            {{ method.name }}
+                          </span>
+
+                          @if (selectedPaymentMethodId() === method.id && method.instructions) {
+                            <div
+                              data-testid="payment-method-instructions"
+                              class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line"
+                            >
+                              {{ method.instructions }}
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </label>
+                  }
+                </div>
+
+                @if (isFieldInvalid(checkoutForm, 'paymentMethodId', 2)) {
+                  <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                    Selecciona un método de pago para continuar.
+                  </p>
+                }
+              }
+            </section>
+
+            <!-- Dirección y Contacto de Facturación -->
+            <section
+              aria-labelledby="checkout-billing-heading"
+              class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-5 shadow-sm"
+            >
+              <h2
+                id="checkout-billing-heading"
+                class="font-display font-bold text-lg sm:text-xl text-slate-950 dark:text-white"
+              >
+                Datos de facturación
+              </h2>
+
+              <label
+                for="billing-same-as-shipping"
+                class="flex items-start gap-3 p-3.5 rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 cursor-pointer hover:border-primary/40 transition-colors"
+              >
+                <input
+                  id="billing-same-as-shipping"
+                  data-testid="billing-same-checkbox"
+                  type="checkbox"
+                  formControlName="billingSameAsShipping"
+                  class="mt-0.5 w-5 h-5 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary shrink-0"
+                />
+                <span class="text-sm font-medium text-slate-900 dark:text-white">
+                  Usar la misma dirección y contacto de envío
+                </span>
+              </label>
+
+              @if (!billingSameAsShipping()) {
+                <div data-testid="billing-separate-section" class="space-y-5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                  <!-- Contacto de Facturación -->
+                  <div formGroupName="billingContact" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                      <label for="billing-first-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Nombre (facturación) <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="billing-first-name"
+                        type="text"
+                        formControlName="firstName"
+                        placeholder="Nombre o razón social"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      @if (isFieldInvalid(billingContactGroup, 'firstName', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Ingresa el nombre de facturación.
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="billing-last-name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Apellido (facturación) <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="billing-last-name"
+                        type="text"
+                        formControlName="lastName"
+                        placeholder="Apellido"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      @if (isFieldInvalid(billingContactGroup, 'lastName', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Ingresa el apellido de facturación.
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="billing-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Correo electrónico
+                      </label>
+                      <input
+                        id="billing-email"
+                        type="email"
+                        formControlName="email"
+                        placeholder="facturacion@ejemplo.com"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      @if (isFieldInvalid(billingContactGroup, 'email', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Ingresa un correo válido.
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="billing-phone" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Teléfono
+                      </label>
+                      <input
+                        id="billing-phone"
+                        type="tel"
+                        formControlName="phone"
+                        placeholder="9988-7766"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      @if (isFieldInvalid(billingContactGroup, 'phone', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Ingresa un número válido.
+                        </p>
+                      }
+                    </div>
+
+                    @if (showBillingContactGroupError()) {
+                      <div
+                        role="alert"
+                        data-testid="billing-contact-required-error"
+                        class="sm:col-span-2 p-3 rounded-xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2"
+                      >
+                        <mat-icon class="!text-[17px] shrink-0" aria-hidden="true">error_outline</mat-icon>
+                        <span>Ingresa al menos un correo electrónico o teléfono para los datos de facturación.</span>
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Dirección de Facturación en Cascada -->
+                  <div formGroupName="billingAddress" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                      <label for="billing-department" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Departamento <span class="text-rose-600">*</span>
+                      </label>
+                      <select
+                        id="billing-department"
+                        formControlName="department"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      >
+                        <option value="">Selecciona departamento</option>
+                        @for (dep of departments; track dep.department) {
+                          <option [value]="dep.department">{{ dep.department }}</option>
+                        }
+                      </select>
+                      @if (isFieldInvalid(billingAddressGroup, 'department', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Selecciona un departamento.
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="billing-city" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Ciudad / Municipio <span class="text-rose-600">*</span>
+                      </label>
+                      <select
+                        id="billing-city"
+                        formControlName="city"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      >
+                        <option value="">
+                          {{ billingCities().length > 0 ? 'Selecciona ciudad' : 'Elige primero un departamento' }}
+                        </option>
+                        @for (city of billingCities(); track city) {
+                          <option [value]="city">{{ city }}</option>
+                        }
+                        @if (billingCities().length > 0) {
+                          <option [value]="otherCityValue">Otra ciudad / municipio</option>
+                        }
+                      </select>
+                      @if (isFieldInvalid(billingAddressGroup, 'city', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Selecciona una ciudad.
+                        </p>
+                      }
+                    </div>
+
+                    @if (billingUseCustomCity()) {
+                      <div class="sm:col-span-2 space-y-1.5">
+                        <label for="billing-custom-city" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                          Especifica la ciudad <span class="text-rose-600">*</span>
+                        </label>
+                        <input
+                          id="billing-custom-city"
+                          type="text"
+                          formControlName="customCity"
+                          placeholder="Nombre de la ciudad"
+                          class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                        />
+                        @if (isFieldInvalid(billingAddressGroup, 'customCity', 2)) {
+                          <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                            Indica la ciudad de facturación.
+                          </p>
+                        }
+                      </div>
+                    }
+
+                    <div class="sm:col-span-2 space-y-1.5">
+                      <label for="billing-address-line" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Dirección de facturación <span class="text-rose-600">*</span>
+                      </label>
+                      <input
+                        id="billing-address-line"
+                        type="text"
+                        formControlName="addressLine"
+                        placeholder="Colonia, calle, oficina o casa"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      @if (isFieldInvalid(billingAddressGroup, 'addressLine', 2)) {
+                        <p class="text-xs text-rose-600 dark:text-rose-400" role="alert">
+                          Ingresa la dirección de facturación (mínimo 5 caracteres).
+                        </p>
+                      }
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="billing-country" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        País
+                      </label>
+                      <input
+                        id="billing-country"
+                        type="text"
+                        formControlName="country"
+                        readonly
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 cursor-not-allowed"
+                      />
+                    </div>
+
+                    <div class="space-y-1.5">
+                      <label for="billing-postal-code" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                        Código postal <span class="font-normal text-slate-400">(opcional)</span>
+                      </label>
+                      <input
+                        id="billing-postal-code"
+                        type="text"
+                        formControlName="postalCode"
+                        placeholder="Ej. 11101"
+                        class="w-full h-11 px-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            </section>
+
+            <!-- Notas Opcionales -->
+            <section class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 space-y-3 shadow-sm">
+              <label for="checkout-notes" class="block font-display font-bold text-base text-slate-950 dark:text-white">
+                Notas del pedido <span class="font-sans text-xs font-normal text-slate-400">(opcional)</span>
+              </label>
+              <textarea
+                id="checkout-notes"
+                formControlName="notes"
+                rows="3"
+                placeholder="Horario preferido de entrega, indicaciones especiales o solicitud de factura con RTN..."
+                class="w-full p-3.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary resize-y"
+              ></textarea>
+            </section>
+
+            <!-- Error al Confirmar Pedido -->
+            @if (submitError(); as errMsg) {
+              <div
+                role="alert"
+                data-testid="checkout-submit-error"
+                class="p-4 rounded-2xl border border-rose-200 dark:border-rose-900/70 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 text-sm space-y-2.5"
+              >
+                <div class="flex items-start gap-2.5">
+                  <mat-icon class="!text-[20px] text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true">error_outline</mat-icon>
+                  <span>{{ errMsg }}</span>
+                </div>
+                @if (submitErrorIsStockConflict()) {
+                  <div>
+                    <a
+                      routerLink="/carrito"
+                      data-testid="checkout-error-cart-link"
+                      class="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors"
+                    >
+                      <mat-icon class="!text-[16px]" aria-hidden="true">shopping_bag</mat-icon>
+                      <span>Ajustar productos en el carrito</span>
+                    </a>
+                  </div>
+                }
+              </div>
+            }
+
+            <!-- Botones de Acción Paso 2 -->
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3">
+              <button
+                type="button"
+                data-testid="back-to-step1-btn"
+                (click)="goToStep1()"
+                [disabled]="submitting()"
+                class="inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-semibold disabled:opacity-50 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <mat-icon class="!text-[18px]" aria-hidden="true">arrow_back</mat-icon>
+                <span>Volver a entrega</span>
+              </button>
+
+              <button
+                type="submit"
+                data-testid="confirm-order-btn"
+                [disabled]="submitting() || cartService.hasStockIssues() || paymentMethods().length === 0"
+                class="inline-flex items-center justify-center gap-2 min-h-[52px] px-7 rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-display font-semibold text-sm sm:text-base shadow-md shadow-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-950"
+              >
+                @if (submitting()) {
+                  <mat-icon class="!text-[20px] animate-spin motion-reduce:animate-none" aria-hidden="true">sync</mat-icon>
+                  <span>Confirmando pedido...</span>
+                } @else {
+                  <mat-icon class="!text-[20px]" aria-hidden="true">check_circle</mat-icon>
+                  <span>Confirmar pedido</span>
+                }
+              </button>
+            </div>
+          </div>
+        }
+      </form>
+
+      <!-- ================================================================ -->
+      <!-- COLUMNA DERECHA STICKY: RESUMEN + WHATSAPP SIEMPRE VISIBLE       -->
+      <!-- ================================================================ -->
+      <aside class="lg:col-span-5 lg:sticky lg:top-24 space-y-5" aria-label="Resumen de tu pedido">
+        <div class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-display font-bold text-lg text-slate-950 dark:text-white">
+              Resumen del pedido
+            </h2>
+            <a
+              routerLink="/carrito"
+              class="text-xs font-semibold text-primary dark:text-primary-300 hover:underline min-h-[36px] inline-flex items-center"
+            >
+              Editar carrito
+            </a>
+          </div>
+
+          <ul class="divide-y divide-slate-200/80 dark:divide-slate-800 max-h-72 overflow-y-auto pr-1">
+            @for (item of cartService.items(); track item.itemId) {
+              <li class="py-3 first:pt-0 last:pb-0 flex items-center gap-3">
+                <div class="w-14 h-14 aspect-square rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 shrink-0 overflow-hidden flex items-center justify-center p-1">
+                  @if (item.primaryImageUrl && !failedImageIds()[item.itemId]) {
+                    <img
+                      [src]="item.primaryImageUrl"
+                      [alt]="item.name"
+                      loading="lazy"
+                      (error)="onImageError(item.itemId)"
+                      class="w-full h-full object-contain"
+                    />
+                  } @else {
+                    <mat-icon class="!text-[22px] text-slate-400" aria-hidden="true">smartphone</mat-icon>
+                  }
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-semibold text-slate-950 dark:text-white truncate">
+                    {{ item.name }}
+                  </p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    Cant: {{ item.quantity }} × {{ formatPrice(item.currentPrice) }}
+                  </p>
+                </div>
+                <span class="font-display font-bold text-sm tabular-nums text-slate-950 dark:text-white shrink-0">
+                  {{ formatPrice(item.lineSubtotal) }}
+                </span>
+              </li>
+            }
+          </ul>
+
+          <dl class="space-y-2.5 text-sm border-t border-slate-200/80 dark:border-slate-800 pt-4">
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-slate-600 dark:text-slate-400">Subtotal</dt>
+              <dd class="font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                {{ formattedSubtotal() }}
+              </dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-slate-600 dark:text-slate-400">Envío</dt>
+              <dd class="font-medium text-slate-700 dark:text-slate-300">
+                Envío a coordinar
+              </dd>
+            </div>
+          </dl>
+
+          <div class="flex items-baseline justify-between gap-3 pt-3 border-t border-slate-200/80 dark:border-slate-800">
+            <span class="font-display font-semibold text-base text-slate-950 dark:text-white">
+              Total estimado
+            </span>
+            <span class="font-display font-bold text-2xl tabular-nums text-slate-950 dark:text-white">
+              {{ formattedSubtotal() }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Tarjeta de Ayuda WhatsApp SIEMPRE visible en ambos pasos -->
+        <div
+          data-testid="checkout-whatsapp-card"
+          class="rounded-3xl border border-emerald-200/90 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 space-y-3"
+        >
+          <div class="flex items-start gap-3">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-600 text-white shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path
+                  d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+                />
+              </svg>
+            </span>
+            <div class="space-y-1">
+              <p class="font-display font-bold text-sm text-emerald-950 dark:text-emerald-100">
+                ¿Necesitas ayuda con tu pedido?
+              </p>
+              <p class="text-xs text-emerald-800 dark:text-emerald-300 leading-relaxed">
+                Un asesor de {{ brandingService.companyName() }} puede resolver dudas sobre envíos, cuentas bancarias o entrega inmediata.
+              </p>
+            </div>
+          </div>
+
+          @if (whatsappHelpUrl(); as waHref) {
+            <a
+              [href]="waHref"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="checkout-whatsapp-cta"
+              class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            >
+              <span>Escribir por WhatsApp</span>
+              <mat-icon class="!text-[17px]" aria-hidden="true">open_in_new</mat-icon>
+            </a>
+          } @else {
+            <a
+              routerLink="/contacto"
+              class="w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold"
+            >
+              <span>Ver canales de contacto</span>
+            </a>
+          }
+        </div>
+      </aside>
+    </div>
+  }
+</div>

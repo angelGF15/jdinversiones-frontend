@@ -1,0 +1,264 @@
+<div class="lots-page-container flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Lotes de Inventario
+        </h1>
+        @if (!isLoading() && total() > 0) {
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 tabular-nums"
+            aria-label="Total de lotes registrados"
+          >
+            <span>{{ total() }}</span>
+            <span class="font-sans font-normal text-slate-500 dark:text-slate-400">lotes</span>
+          </span>
+        }
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Control de remesas de producto, costos unitarios reales y distribución por almacén.
+      </p>
+    </div>
+
+    <div *hasPermission="'INVENTORY_LOTS_CREATE'" class="flex items-center">
+      <a
+        routerLink="/admin/inventory/lots/new"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-medium text-sm shadow-xs hover:shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900"
+      >
+        <span class="mat-icon text-lg select-none" aria-hidden="true">add</span>
+        <span>Registrar Lote</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Barra de Filtros -->
+  <section
+    aria-label="Filtros de búsqueda de lotes"
+    class="filters-card p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por número de lote, producto o SKU...'"
+      [selects]="selectFilters()"
+      [toggles]="toggleFilters"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+  </section>
+
+  <!-- Indicador de alcance cuando se filtra por almacén -->
+  @if (isWarehouseFiltered()) {
+    <div
+      class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cyan-50/80 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800/50 text-cyan-800 dark:text-cyan-300 text-xs"
+    >
+      <span class="mat-icon text-base select-none" aria-hidden="true">filter_alt</span>
+      <span>
+        Mostrando existencias disponibles y reservadas correspondientes al almacén
+        <strong>{{ activeWarehouseFilter()?.name || 'seleccionado' }}</strong>.
+      </span>
+    </div>
+  }
+
+  <!-- Tabla de Lotes y Paginador -->
+  <section class="table-section flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de lotes">
+    <app-data-table
+      [columns]="columns()"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron lotes"
+      emptyDescription="No hay remesas que coincidan con los filtros aplicados o aún no se han registrado lotes en el inventario."
+      emptyIcon="layers"
+      ariaLabel="Tabla de lotes de inventario"
+    >
+      <!-- 1. Número de Lote (enlace al detalle) -->
+      <ng-template [dataTableColumn]="'lotNumber'" let-lot>
+        <div class="py-1">
+          <a
+            [routerLink]="['/admin/inventory/lots', lot.id]"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-xs font-bold tracking-tight bg-slate-100 hover:bg-primary/10 text-slate-800 hover:text-primary dark:bg-slate-800 dark:text-slate-200 dark:hover:text-primary-300 border border-slate-200/80 dark:border-slate-700/80 transition-colors"
+            [title]="'Ver detalle del lote ' + lot.lotNumber"
+          >
+            <span>{{ lot.lotNumber }}</span>
+          </a>
+        </div>
+      </ng-template>
+
+      <!-- 2. Producto (Nombre + SKU chip) -->
+      <ng-template [dataTableColumn]="'productName'" let-lot>
+        <div class="flex flex-col min-w-0 py-1 gap-0.5">
+          <span class="text-sm font-semibold text-slate-900 dark:text-white truncate" [title]="lot.productName">
+            {{ lot.productName }}
+          </span>
+          <div class="flex items-center gap-1.5">
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-primary/10 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+            >
+              {{ lot.productSku }}
+            </span>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- 3. Costo Unitario (HNL + candado si hasMovements) -->
+      <ng-template [dataTableColumn]="'costPrice'" let-lot>
+        <div class="flex items-center justify-end gap-1.5 py-1 font-mono tabular-nums">
+          <span class="text-sm font-bold text-slate-900 dark:text-white">
+            L {{ lot.costPrice | number: '1.2-2' }}
+          </span>
+          @if (lot.hasMovements) {
+            <span
+              class="mat-icon text-sm text-amber-600 dark:text-amber-400 select-none"
+              matTooltip="Costo bloqueado por movimientos"
+              aria-label="Costo bloqueado por movimientos"
+            >
+              lock
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- 4. Fecha de Fabricación -->
+      <ng-template [dataTableColumn]="'manufacturingDate'" let-lot>
+        <div class="py-1 font-mono text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+          {{ formatDateOnly(lot.manufacturingDate) }}
+        </div>
+      </ng-template>
+
+      <!-- 5. Disponible + Reservado -->
+      <ng-template [dataTableColumn]="'totalQuantityAvailable'" let-lot>
+        <div
+          class="flex flex-col items-end justify-center py-1 font-mono tabular-nums"
+          [matTooltip]="isWarehouseFiltered() ? 'Existencias en el almacén filtrado' : ''"
+        >
+          @if (lot.totalQuantityAvailable === 0) {
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30"
+            >
+              0
+            </span>
+          } @else {
+            <span class="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+              {{ lot.totalQuantityAvailable | number }}
+            </span>
+          }
+          @if (lot.totalQuantityReserved > 0) {
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">
+              Res: {{ lot.totalQuantityReserved | number }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- 6. Almacenes con stock -->
+      <ng-template [dataTableColumn]="'warehousesCount'" let-lot>
+        <div class="flex justify-center py-1">
+          <span
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 tabular-nums"
+          >
+            {{ lot.warehousesCount }}
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- 7. Movimientos (chip interactivo a Kardex si INVENTORY_VIEW) -->
+      <ng-template [dataTableColumn]="'movementsCount'" let-lot>
+        <div class="flex justify-center py-1">
+          @if (canViewMovements()) {
+            <a
+              routerLink="/admin/inventory/movements"
+              [queryParams]="{ tab: 'kardex', lotId: lot.id }"
+              matTooltip="Ver movimientos en Kardex"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 hover:bg-cyan-100 dark:bg-cyan-500/15 dark:text-cyan-300 dark:border-cyan-500/30 dark:hover:bg-cyan-500/25 transition-colors tabular-nums"
+            >
+              <span>{{ lot.movementsCount }}</span>
+              <span class="mat-icon text-xs select-none" aria-hidden="true">open_in_new</span>
+            </a>
+          } @else {
+            <span
+              class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 tabular-nums"
+            >
+              {{ lot.movementsCount }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- 8. Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-lot>
+        <div class="flex items-center justify-end gap-1">
+          <a
+            [routerLink]="['/admin/inventory/lots', lot.id]"
+            matTooltip="Ver detalle"
+            [attr.aria-label]="'Ver detalle del lote ' + lot.lotNumber"
+            class="min-w-[44px] min-h-[44px] w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">visibility</span>
+          </a>
+
+          <a
+            *hasPermission="'INVENTORY_LOTS_EDIT'"
+            [routerLink]="['/admin/inventory/lots', lot.id, 'edit']"
+            matTooltip="Editar lote"
+            [attr.aria-label]="'Editar lote ' + lot.lotNumber"
+            class="min-w-[44px] min-h-[44px] w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">edit</span>
+          </a>
+
+          <a
+            *hasPermission="'INVENTORY_VIEW'"
+            routerLink="/admin/inventory/movements"
+            [queryParams]="{ tab: 'kardex', lotId: lot.id }"
+            matTooltip="Ver Kardex del lote"
+            [attr.aria-label]="'Ver Kardex del lote ' + lot.lotNumber"
+            class="min-w-[44px] min-h-[44px] w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 dark:text-slate-400 dark:hover:text-cyan-300 dark:hover:bg-cyan-950/30 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">insights</span>
+          </a>
+        </div>
+      </ng-template>
+
+      <!-- Empty State Action -->
+      <div emptyAction *hasPermission="'INVENTORY_LOTS_CREATE'">
+        <a
+          routerLink="/admin/inventory/lots/new"
+          class="inline-flex items-center gap-1.5 px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-xl bg-primary text-on-primary hover:bg-primary-700 transition-colors shadow-xs"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">add</span>
+          <span>Registrar Lote</span>
+        </a>
+      </div>
+    </app-data-table>
+
+    <!-- Paginación 1-based -->
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

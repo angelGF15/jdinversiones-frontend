@@ -1,0 +1,349 @@
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10 sm:space-y-12">
+  <!-- Breadcrumb -->
+  <nav aria-label="Ruta de navegación">
+    <ol class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+      <li>
+        <a
+          routerLink="/"
+          class="inline-flex items-center min-h-[32px] hover:text-primary dark:hover:text-primary-300 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
+        >
+          Inicio
+        </a>
+      </li>
+      <li aria-hidden="true">/</li>
+      <li aria-current="page" class="font-medium text-slate-900 dark:text-slate-100">
+        Contacto
+      </li>
+    </ol>
+  </nav>
+
+  <!-- Hero Editorial -->
+  <section
+    aria-labelledby="contact-page-heading"
+    class="rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-10 lg:p-12 shadow-sm"
+  >
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
+      <div class="lg:col-span-8 space-y-3">
+        <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+          Atención directa · {{ brandingService.companyName() }}
+        </p>
+        <h1
+          id="contact-page-heading"
+          class="font-display font-bold text-3xl sm:text-4xl lg:text-5xl tracking-tight leading-tight text-slate-950 dark:text-white"
+        >
+          Estamos listos para asesorarte
+        </h1>
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+          {{ brandingService.companyAbout() }}
+        </p>
+      </div>
+
+      <div class="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+        @if (whatsappUrl(); as waHref) {
+          <a
+            [href]="waHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="contact-hero-whatsapp-cta"
+            class="w-full inline-flex items-center justify-center gap-2.5 min-h-[52px] px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-semibold text-sm sm:text-base shadow-md shadow-emerald-950/15 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+          >
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+              />
+            </svg>
+            <span>Escribir por WhatsApp</span>
+          </a>
+        }
+        <a
+          routerLink="/catalogo"
+          class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 text-slate-800 dark:text-slate-100 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[18px]" aria-hidden="true">storefront</mat-icon>
+          <span>Explorar catálogo</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Canales de Contacto Directo -->
+  <section aria-labelledby="direct-channels-heading" class="space-y-5">
+    <div>
+      <h2
+        id="direct-channels-heading"
+        class="font-display font-bold text-xl sm:text-2xl tracking-tight text-slate-950 dark:text-white"
+      >
+        Canales de atención
+      </h2>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+        Elige el medio más cómodo para cotizaciones, validación de pagos o consultas de soporte técnico.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+      <!-- WhatsApp -->
+      <article class="rounded-2xl border border-emerald-200/90 dark:border-emerald-900/60 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm">
+        <div class="space-y-3">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path
+                d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2m5.81 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99s.74-2.12 1.01-2.41c.26-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.14.07.14.12.31.02.51-.1.2-.15.32-.29.49-.14.17-.31.38-.44.51-.14.14-.3.3-.13.59.17.29.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.2.73-.85.93-1.14.19-.29.39-.24.66-.14.27.1 1.7.8 1.99.95.29.14.49.22.56.34.07.12.07.7-.17 1.38Z"
+              />
+            </svg>
+          </span>
+          <div>
+            <h3 class="font-display font-semibold text-base text-slate-950 dark:text-white">
+              WhatsApp
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 tabular-nums">
+              {{ brandingService.contact()?.whatsapp || 'Canal disponible próximamente' }}
+            </p>
+          </div>
+        </div>
+
+        @if (whatsappUrl(); as waHref) {
+          <a
+            [href]="waHref"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-testid="contact-card-whatsapp"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          >
+            <span>Chatear ahora</span>
+            <mat-icon class="!text-[16px]" aria-hidden="true">open_in_new</mat-icon>
+          </a>
+        }
+      </article>
+
+      <!-- Teléfono -->
+      <article class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm">
+        <div class="space-y-3">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300">
+            <mat-icon aria-hidden="true">call</mat-icon>
+          </span>
+          <div>
+            <h3 class="font-display font-semibold text-base text-slate-950 dark:text-white">
+              Teléfono
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 tabular-nums">
+              {{ brandingService.contact()?.phone || 'No especificado' }}
+            </p>
+          </div>
+        </div>
+
+        @if (brandingService.contact()?.phone; as phone) {
+          <a
+            [href]="'tel:' + phone"
+            data-testid="contact-card-phone"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span>Llamar ahora</span>
+            <mat-icon class="!text-[16px]" aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+        }
+      </article>
+
+      <!-- Correo Electrónico -->
+      <article class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm">
+        <div class="space-y-3">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300">
+            <mat-icon aria-hidden="true">mail</mat-icon>
+          </span>
+          <div class="min-w-0">
+            <h3 class="font-display font-semibold text-base text-slate-950 dark:text-white">
+              Correo electrónico
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 mt-1 break-all">
+              {{ brandingService.contact()?.email || 'No especificado' }}
+            </p>
+          </div>
+        </div>
+
+        @if (brandingService.contact()?.email; as email) {
+          <a
+            [href]="'mailto:' + email"
+            data-testid="contact-card-email"
+            class="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span>Enviar correo</span>
+            <mat-icon class="!text-[16px]" aria-hidden="true">arrow_forward</mat-icon>
+          </a>
+        }
+      </article>
+
+      <!-- Redes Sociales -->
+      <article class="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col justify-between gap-4 shadow-sm">
+        <div class="space-y-3">
+          <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300">
+            <mat-icon aria-hidden="true">public</mat-icon>
+          </span>
+          <div>
+            <h3 class="font-display font-semibold text-base text-slate-950 dark:text-white">
+              Redes sociales
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+              Novedades, ingresos y promociones oficiales.
+            </p>
+          </div>
+        </div>
+
+        @if (hasSocialLinks()) {
+          <div class="flex flex-wrap items-center gap-2">
+            @if (brandingService.social()?.facebookUrl; as fbUrl) {
+              <a
+                [href]="fbUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="contact-social-facebook"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path
+                    d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5Z"
+                  />
+                </svg>
+                <span>Facebook</span>
+              </a>
+            }
+            @if (brandingService.social()?.instagramUrl; as igUrl) {
+              <a
+                [href]="igUrl"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="contact-social-instagram"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-xs font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                </svg>
+                <span>Instagram</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Sin enlaces sociales configurados por el momento.
+          </p>
+        }
+      </article>
+    </div>
+  </section>
+
+  <!-- Ubicación, Horarios y Mapa -->
+  <section aria-labelledby="location-hours-heading" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+    <!-- Detalles de Ubicación y Horarios -->
+    <div class="lg:col-span-5 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-sm">
+      <div class="space-y-6">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-primary dark:text-primary-300">
+            Visítanos
+          </p>
+          <h2
+            id="location-hours-heading"
+            class="mt-1 font-display font-bold text-2xl tracking-tight text-slate-950 dark:text-white"
+          >
+            Ubicación y horarios
+          </h2>
+        </div>
+
+        <div class="space-y-5">
+          <div class="flex items-start gap-3.5">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 shrink-0">
+              <mat-icon class="!text-[20px]" aria-hidden="true">location_on</mat-icon>
+            </span>
+            <div class="space-y-1">
+              <h3 class="font-display font-semibold text-sm text-slate-950 dark:text-white">
+                Dirección
+              </h3>
+              <p
+                data-testid="contact-company-address"
+                class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
+              >
+                {{ brandingService.companyAddress() }}
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3.5">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 shrink-0">
+              <mat-icon class="!text-[20px]" aria-hidden="true">schedule</mat-icon>
+            </span>
+            <div class="space-y-1">
+              <h3 class="font-display font-semibold text-sm text-slate-950 dark:text-white">
+                Horario de atención
+              </h3>
+              @if (brandingService.companyHours(); as hours) {
+                <p
+                  data-testid="contact-company-hours"
+                  class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line"
+                >
+                  {{ hours }}
+                </p>
+              } @else {
+                <p class="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Consulta nuestros horarios actualizados directamente por WhatsApp o teléfono.
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200/80 dark:border-slate-800">
+        <a
+          [href]="googleMapsSearchUrl()"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-testid="contact-google-maps-link"
+          class="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-display font-semibold text-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <mat-icon class="!text-[18px]" aria-hidden="true">directions</mat-icon>
+          <span>Abrir ubicación en Google Maps</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Mapa Embebido Seguro o Tarjeta Fallback -->
+    <div class="lg:col-span-7 rounded-3xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm min-h-[340px] flex">
+      @if (safeMapEmbedUrl(); as embedUrl) {
+        <iframe
+          data-testid="contact-map-iframe"
+          [src]="embedUrl"
+          [title]="'Mapa de ubicación de ' + brandingService.companyName()"
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          allowfullscreen
+          class="w-full h-full min-h-[340px] border-0"
+        ></iframe>
+      } @else {
+        <div
+          data-testid="contact-map-fallback"
+          class="contact-map-fallback-bg w-full p-8 sm:p-10 flex flex-col items-center justify-center text-center space-y-4"
+        >
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 shadow-sm">
+            <mat-icon class="!text-[34px]" aria-hidden="true">map</mat-icon>
+          </div>
+          <div class="space-y-1.5 max-w-md">
+            <h3 class="font-display font-bold text-xl text-slate-950 dark:text-white">
+              {{ brandingService.companyName() }}
+            </h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {{ brandingService.companyAddress() }}
+            </p>
+          </div>
+          <a
+            [href]="googleMapsSearchUrl()"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:border-primary/50 hover:text-primary dark:hover:text-primary-300 text-sm font-semibold shadow-sm transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <mat-icon class="!text-[18px]" aria-hidden="true">open_in_new</mat-icon>
+            <span>Ver en Google Maps</span>
+          </a>
+        </div>
+      }
+    </div>
+  </section>
+</div>

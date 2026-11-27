@@ -51,11 +51,18 @@
         aria-labelledby="config-tab-general"
         [canEdit]="canEdit()"
       />
-    } @else {
+    } @else if (activeTab() === 'recipients') {
       <app-config-recipients
         id="config-panel-recipients"
         role="tabpanel"
         aria-labelledby="config-tab-recipients"
+        [canEdit]="canEdit()"
+      />
+    } @else {
+      <app-config-payment-methods
+        id="config-panel-payment-methods"
+        role="tabpanel"
+        aria-labelledby="config-tab-payment-methods"
         [canEdit]="canEdit()"
       />
     }

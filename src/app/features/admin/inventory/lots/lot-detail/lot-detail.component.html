@@ -1,0 +1,352 @@
+<div class="lot-detail-page flex flex-col gap-6 w-full mx-auto">
+  <!-- Breadcrumbs -->
+  <nav aria-label="Ruta de navegación" class="flex items-center gap-2 text-xs font-medium">
+    <a
+      routerLink="/admin/inventory/lots"
+      class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-500 hover:text-primary dark:text-slate-400 dark:hover:text-primary-300 hover:bg-white dark:hover:bg-slate-900 border border-transparent hover:border-slate-200 dark:hover:border-slate-800 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+    >
+      <span class="mat-icon text-base select-none" aria-hidden="true">arrow_back</span>
+      <span>Lotes</span>
+    </a>
+    <span class="text-slate-300 dark:text-slate-700 select-none" aria-hidden="true">/</span>
+    <span class="text-slate-800 dark:text-slate-200 font-semibold font-mono truncate">
+      {{ lot()?.lotNumber || 'Detalle de Lote' }}
+    </span>
+  </nav>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="loadDetail()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Skeleton -->
+  @if (isLoading()) {
+    <div class="space-y-5 animate-pulse">
+      <div class="h-20 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="h-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"></div>
+        <div class="h-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"></div>
+        <div class="h-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"></div>
+        <div class="h-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"></div>
+      </div>
+      <div class="h-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"></div>
+    </div>
+  } @else if (lot(); as detail) {
+    <!-- Cabecera Principal y Acciones Contextuales -->
+    <header
+      class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs"
+    >
+      <div class="space-y-1.5 min-w-0">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-xl sm:text-2xl font-bold font-mono tracking-tight text-slate-900 dark:text-white">
+            {{ detail.lotNumber }}
+          </h1>
+
+          @if (detail.hasMovements) {
+            <span
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+              matTooltip="Costo bloqueado porque existen movimientos de inventario"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">lock</span>
+              <span>Costo inmutable</span>
+            </span>
+          } @else {
+            <span
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+            >
+              <span class="mat-icon text-xs select-none" aria-hidden="true">lock_open</span>
+              <span>Costo editable</span>
+            </span>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+          <span
+            class="px-2 py-0.5 rounded-md font-mono text-xs font-semibold bg-primary/10 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+          >
+            {{ detail.productSku }}
+          </span>
+          <span class="font-semibold text-slate-900 dark:text-white">{{ detail.productName }}</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 pt-0.5">
+          <span>
+            Fabricación: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ formatDateOnly(detail.manufacturingDate) }}</strong>
+          </span>
+          <span>
+            Registrado: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ detail.createdAt | date: 'd MMM y, HH:mm' }}</strong>
+          </span>
+          <span>
+            Movimientos: <strong class="font-mono text-slate-700 dark:text-slate-300 tabular-nums">{{ detail.movementsCount }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- Acciones Contextuales -->
+      <div class="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+        <a
+          *hasPermission="'INVENTORY_VIEW'"
+          routerLink="/admin/inventory/movements"
+          [queryParams]="{ tab: 'kardex', lotId: detail.id }"
+          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/60 font-medium text-sm transition-colors"
+        >
+          <span class="mat-icon text-lg text-cyan-600 dark:text-cyan-400 select-none" aria-hidden="true">insights</span>
+          <span>Ver Kardex del Lote</span>
+        </a>
+
+        <a
+          *hasPermission="'INVENTORY_LOTS_EDIT'"
+          [routerLink]="['/admin/inventory/lots', detail.id, 'edit']"
+          class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-medium text-sm shadow-xs hover:shadow-sm transition-all"
+        >
+          <span class="mat-icon text-lg select-none" aria-hidden="true">edit</span>
+          <span>Editar Lote</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- Tarjetas KPI de Remesa -->
+    <section aria-label="Indicadores financieros y de stock del lote" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-1">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Costo Unitario Real</p>
+        <p class="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+          L {{ detail.costPrice | number: '1.2-2' }}
+        </p>
+        @if (detail.productPrice !== undefined && detail.productPrice !== null) {
+          <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+            PVP ref.: L {{ detail.productPrice | number: '1.2-2' }}
+            @if (grossMarginPercent() !== null) {
+              <span
+                class="ml-1 font-semibold"
+                [ngClass]="grossMarginPercent()! >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
+              >
+                ({{ grossMarginPercent()! | number: '1.1-1' }}% margen)
+              </span>
+            }
+          </p>
+        }
+      </div>
+
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-1">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Stock Total Disponible</p>
+        <p
+          class="text-xl font-bold font-mono tabular-nums"
+          [ngClass]="detail.totalQuantityAvailable === 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'"
+        >
+          {{ detail.totalQuantityAvailable | number }} uds.
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+          Distribuido en {{ detail.warehousesCount }} {{ detail.warehousesCount === 1 ? 'almacén' : 'almacenes' }}
+        </p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-1">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Unidades Reservadas</p>
+        <p class="text-xl font-bold font-mono tabular-nums text-cyan-600 dark:text-cyan-400">
+          {{ detail.totalQuantityReserved | number }} uds.
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Comprometidas en pedidos</p>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-1">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Valorización Total Disponible</p>
+        <p class="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-white">
+          L {{ totalValuation() | number: '1.2-2' }}
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Disponible &times; Costo unitario</p>
+      </div>
+    </section>
+
+    <!-- Tabla de Distribución por Almacén (stocks[]) -->
+    <section
+      aria-label="Existencias del lote por almacén"
+      class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs overflow-hidden"
+    >
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+            Distribución por Almacén
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Saldos disponibles, reservados, alertas de stock mínimo y valorización por bodega.
+          </p>
+        </div>
+      </div>
+
+      @if (detail.stocks.length === 0) {
+        <div class="p-10 text-center space-y-2">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
+            <span class="mat-icon text-2xl select-none" aria-hidden="true">inventory_2</span>
+          </div>
+          <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+            Sin existencias asignadas por almacén
+          </p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Este lote aún no registra ingresos ni asignaciones de inventario en almacenes.
+          </p>
+        </div>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr
+                class="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+              >
+                <th scope="col" class="px-4 py-3.5">Almacén</th>
+                <th scope="col" class="px-4 py-3.5 text-right">Disponible</th>
+                <th scope="col" class="px-4 py-3.5 text-right">Reservado</th>
+                <th scope="col" class="px-4 py-3.5 text-right">Alerta Mín.</th>
+                <th scope="col" class="px-4 py-3.5 text-center">Estado de Stock</th>
+                <th scope="col" class="px-4 py-3.5 text-right">Valorización</th>
+                <th scope="col" class="px-4 py-3.5">Última Actualización</th>
+                @if (canViewMovements()) {
+                  <th scope="col" class="px-4 py-3.5 text-right">Kardex</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
+              @for (stock of detail.stocks; track stock.warehouseId) {
+                <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/30 transition-colors">
+                  <!-- Almacén -->
+                  <td class="px-4 py-3.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      @if (canViewWarehouses()) {
+                        <a
+                          [routerLink]="['/admin/inventory/warehouses', stock.warehouseId]"
+                          class="font-semibold text-primary hover:underline"
+                        >
+                          {{ stock.warehouseName }}
+                        </a>
+                      } @else {
+                        <span class="font-semibold text-slate-900 dark:text-white">
+                          {{ stock.warehouseName }}
+                        </span>
+                      }
+
+                      @if (stock.isMainWarehouse) {
+                        <span
+                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-primary/10 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300"
+                        >
+                          Principal
+                        </span>
+                      }
+
+                      <span
+                        class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border"
+                        [ngClass]="getWarehouseStatusClass(stock.warehouseStatusCode)"
+                      >
+                        {{ stock.warehouseStatusName }}
+                      </span>
+                    </div>
+                  </td>
+
+                  <!-- Disponible -->
+                  <td class="px-4 py-3.5 text-right font-mono font-bold tabular-nums text-slate-900 dark:text-white">
+                    {{ stock.quantityAvailable | number }}
+                  </td>
+
+                  <!-- Reservado -->
+                  <td class="px-4 py-3.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    {{ stock.quantityReserved | number }}
+                  </td>
+
+                  <!-- Alerta Mínima -->
+                  <td class="px-4 py-3.5 text-right font-mono tabular-nums text-slate-600 dark:text-slate-300">
+                    {{ stock.minStockAlert | number }}
+                  </td>
+
+                  <!-- Estado de Stock -->
+                  <td class="px-4 py-3.5 text-center">
+                    @if (stock.quantityAvailable === 0) {
+                      <span
+                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500" aria-hidden="true"></span>
+                        <span>Agotado</span>
+                      </span>
+                    } @else if (stock.isLowStock) {
+                      <span
+                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+                        <span>Stock bajo</span>
+                      </span>
+                    } @else {
+                      <span
+                        class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+                      >
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                        <span>Óptimo</span>
+                      </span>
+                    }
+                  </td>
+
+                  <!-- Valorización -->
+                  <td class="px-4 py-3.5 text-right font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                    L {{ getStockValuation(stock) | number: '1.2-2' }}
+                  </td>
+
+                  <!-- Última actualización -->
+                  <td class="px-4 py-3.5 font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {{ stock.updatedAt | date: 'd MMM y, HH:mm' }}
+                  </td>
+
+                  <!-- Enlace a Kardex filtrado por lote + almacén -->
+                  @if (canViewMovements()) {
+                    <td class="px-4 py-3.5 text-right">
+                      <a
+                        routerLink="/admin/inventory/movements"
+                        [queryParams]="{ tab: 'kardex', lotId: detail.id, warehouseId: stock.warehouseId }"
+                        matTooltip="Ver Kardex en este almacén"
+                        [attr.aria-label]="'Ver Kardex en ' + stock.warehouseName"
+                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 dark:text-slate-400 dark:hover:text-cyan-300 dark:hover:bg-cyan-950/30 transition-colors"
+                      >
+                        <span class="mat-icon text-lg select-none" aria-hidden="true">insights</span>
+                      </a>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="bg-slate-50/90 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 font-bold text-sm">
+                <td class="px-4 py-3.5 text-slate-700 dark:text-slate-200">Total General del Lote</td>
+                <td class="px-4 py-3.5 text-right font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+                  {{ detail.totalQuantityAvailable | number }}
+                </td>
+                <td class="px-4 py-3.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                  {{ detail.totalQuantityReserved | number }}
+                </td>
+                <td class="px-4 py-3.5"></td>
+                <td class="px-4 py-3.5"></td>
+                <td class="px-4 py-3.5 text-right font-mono tabular-nums text-slate-900 dark:text-white">
+                  L {{ totalValuation() | number: '1.2-2' }}
+                </td>
+                <td class="px-4 py-3.5"></td>
+                @if (canViewMovements()) {
+                  <td class="px-4 py-3.5"></td>
+                }
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

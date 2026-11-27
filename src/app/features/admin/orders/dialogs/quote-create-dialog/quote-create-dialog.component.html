@@ -1,0 +1,357 @@
+<div
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="quote-create-title"
+  class="quote-create-dialog flex flex-col p-5 sm:p-6 bg-white dark:bg-slate-900 rounded-2xl w-full max-h-[90vh] overflow-y-auto"
+  [ngClass]="mode === 'full' ? 'max-w-3xl' : 'max-w-xl'"
+>
+  <!-- Cabecera -->
+  <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+    <div class="flex items-start gap-3">
+      <div
+        class="w-10 h-10 rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20 flex items-center justify-center flex-shrink-0"
+      >
+        <span class="mat-icon text-xl select-none" aria-hidden="true">request_quote</span>
+      </div>
+      <div class="space-y-0.5">
+        <h2
+          id="quote-create-title"
+          class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight"
+        >
+          {{ mode === 'confirm' ? 'Emitir Cotización (PDF)' : 'Nueva Cotización Comercial' }}
+        </h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          Genera un documento formal con folio <span class="font-mono font-semibold">COT-...</span> y PDF institucional sin descontar inventario.
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      (click)="onCancel()"
+      [disabled]="isSubmitting()"
+      aria-label="Cerrar modal de cotización"
+      class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 p-1.5 min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+    >
+      <span class="mat-icon text-lg select-none leading-none" aria-hidden="true">close</span>
+    </button>
+  </div>
+
+  @if (serverErrorMessage()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="mt-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 text-red-700 dark:text-red-300 text-xs flex items-center gap-2"
+    >
+      <span class="mat-icon text-base select-none flex-shrink-0" aria-hidden="true">error_outline</span>
+      <span>{{ serverErrorMessage() }}</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" class="mt-4 space-y-5" novalidate>
+    <!-- Resumen compacto cuando viene desde Registro de Ventas -->
+    @if (mode === 'confirm') {
+      <div
+        class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 space-y-2.5 text-xs"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Cliente</span>
+          <span class="font-semibold text-slate-900 dark:text-white">
+            {{ data.customerName || 'Consumidor Final' }}
+          </span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-500 dark:text-slate-400 font-medium">Productos a cotizar</span>
+          <span class="font-mono font-semibold text-slate-800 dark:text-slate-200">
+            {{ prefilledItems().length }} línea(s)
+          </span>
+        </div>
+        <div class="border-t border-slate-200/80 dark:border-slate-700 pt-2 space-y-1">
+          <div class="flex items-center justify-between text-slate-600 dark:text-slate-300">
+            <span>Subtotal</span>
+            <span class="font-mono tabular-nums">L {{ subtotal() | number: '1.2-2' }}</span>
+          </div>
+          @if (discountAmount() > 0) {
+            <div class="flex items-center justify-between text-amber-600 dark:text-amber-400">
+              <span>Descuento</span>
+              <span class="font-mono tabular-nums">- L {{ discountAmount() | number: '1.2-2' }}</span>
+            </div>
+          }
+          <div class="flex items-center justify-between text-sm font-bold text-slate-900 dark:text-white pt-1">
+            <span>Total Cotización</span>
+            <span class="font-mono tabular-nums text-violet-700 dark:text-violet-300">
+              L {{ totalAmount() | number: '1.2-2' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    } @else {
+      <!-- MODO COMPLETO (desde /admin/orders/list) -->
+      <!-- Selector buscable de cliente activo -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <label for="quote-customer-select" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Cliente <span class="text-slate-400 font-normal">(opcional · Consumidor Final)</span>
+          </label>
+          @if (form.controls.customerId.value) {
+            <button
+              type="button"
+              (click)="clearCustomer()"
+              class="text-[11px] font-semibold text-slate-500 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+            >
+              Limpiar selección
+            </button>
+          }
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="relative">
+            <span
+              class="mat-icon text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none select-none"
+              aria-hidden="true"
+            >
+              search
+            </span>
+            <input
+              type="text"
+              [value]="customerSearchTerm()"
+              (input)="onCustomerSearch($any($event.target).value)"
+              placeholder="Buscar cliente por nombre, DNI, RTN..."
+              aria-label="Buscar cliente activo"
+              class="w-full min-h-[42px] pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+            />
+          </div>
+          <select
+            id="quote-customer-select"
+            [value]="form.controls.customerId.value ?? ''"
+            (change)="onSelectCustomer($any($event.target).value)"
+            class="w-full min-h-[42px] px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+          >
+            <option value="">Consumidor Final (sin cliente asignado)</option>
+            @for (cust of customers(); track cust.id) {
+              <option [value]="cust.id">
+                {{ cust.fullName }}{{ cust.documentNumber ? ' · ' + cust.documentNumber : '' }}
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Líneas de productos -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+            Productos a cotizar <span class="text-red-500">*</span>
+          </span>
+          <button
+            type="button"
+            (click)="addItem()"
+            data-testid="btn-quote-add-item"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-primary/10 text-primary-700 hover:bg-primary/20 dark:text-primary-300 transition-colors cursor-pointer"
+          >
+            <span class="mat-icon text-sm select-none" aria-hidden="true">add_circle</span>
+            <span>Agregar línea</span>
+          </button>
+        </div>
+
+        <div formArrayName="items" class="space-y-2.5">
+          @for (group of itemsArray.controls; track group; let i = $index) {
+            <div
+              [formGroupName]="i"
+              class="p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
+            >
+              <div class="sm:col-span-5 space-y-1">
+                <label [for]="'quote-prod-' + i" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Producto
+                </label>
+                <select
+                  [id]="'quote-prod-' + i"
+                  formControlName="productId"
+                  (change)="onProductChange(i, $any($event.target).value)"
+                  class="w-full min-h-[40px] px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                >
+                  <option value="">Selecciona producto...</option>
+                  @for (p of products(); track p.id) {
+                    <option [value]="p.id">{{ p.sku }} — {{ p.name }} (L {{ p.price | number: '1.2-2' }})</option>
+                  }
+                </select>
+              </div>
+
+              <div class="sm:col-span-2 space-y-1">
+                <label [for]="'quote-qty-' + i" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Cant.
+                </label>
+                <input
+                  [id]="'quote-qty-' + i"
+                  type="number"
+                  min="1"
+                  step="1"
+                  formControlName="quantity"
+                  class="w-full min-h-[40px] px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div class="sm:col-span-3 space-y-1">
+                <label [for]="'quote-price-' + i" class="block text-[11px] font-semibold text-slate-600 dark:text-slate-400">
+                  Precio Unit. (L)
+                </label>
+                <input
+                  [id]="'quote-price-' + i"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="unitPrice"
+                  class="w-full min-h-[40px] px-2.5 py-1.5 text-xs font-mono font-bold tabular-nums rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                />
+              </div>
+
+              <div class="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2">
+                <span class="text-xs font-mono font-bold tabular-nums text-slate-800 dark:text-slate-200">
+                  L {{ getLineSubtotal(i) | number: '1.2-2' }}
+                </span>
+                <button
+                  type="button"
+                  (click)="removeItem(i)"
+                  [attr.aria-label]="'Quitar línea ' + (i + 1)"
+                  class="p-1.5 rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
+                >
+                  <span class="mat-icon text-base select-none" aria-hidden="true">delete_outline</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Descuento y total en modo full -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="space-y-1">
+            <label for="quote-discount" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Descuento global (HNL)
+            </label>
+            <input
+              id="quote-discount"
+              type="number"
+              min="0"
+              step="0.01"
+              formControlName="discount"
+              class="w-full min-h-[42px] px-3 py-2 text-sm font-mono font-bold tabular-nums rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+            />
+            @if (discountExceedsSubtotal()) {
+              <p role="alert" class="text-[11px] text-red-600 dark:text-red-400">
+                El descuento no puede exceder el subtotal.
+              </p>
+            }
+          </div>
+
+          <div
+            class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-center"
+          >
+            <span class="text-[11px] uppercase font-semibold tracking-wider text-slate-400">Total Cotizado</span>
+            <span class="text-lg font-extrabold font-mono tabular-nums text-violet-700 dark:text-violet-300">
+              L {{ totalAmount() | number: '1.2-2' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Campos comunes: Método de pago de referencia y Vigencia -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="space-y-1.5">
+        <label for="quote-payment-method" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Método de pago de referencia
+        </label>
+        <select
+          id="quote-payment-method"
+          formControlName="paymentMethodId"
+          class="w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+        >
+          <option [ngValue]="null">Por defecto del sistema</option>
+          @for (pm of paymentMethods(); track pm.id) {
+            <option [ngValue]="pm.id">{{ pm.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="quote-valid-until" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Válida hasta <span class="text-slate-400 font-normal">(opcional · +7 días)</span>
+        </label>
+        <input
+          id="quote-valid-until"
+          type="date"
+          [min]="minValidUntil"
+          formControlName="validUntil"
+          class="w-full min-h-[44px] px-3 py-2 text-xs sm:text-sm font-mono rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary"
+        />
+      </div>
+    </div>
+
+    <!-- Notas visibles en PDF -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between">
+        <label for="quote-notes" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+          Condiciones / Notas visibles en PDF <span class="text-slate-400 font-normal">(opcional)</span>
+        </label>
+        <span class="text-[11px] font-mono text-slate-400">
+          {{ form.controls.notes.value.length }}/1000
+        </span>
+      </div>
+      <textarea
+        id="quote-notes"
+        rows="2"
+        maxlength="1000"
+        formControlName="notes"
+        placeholder="Ej. Precios en Lempiras sujetos a disponibilidad. Tiempo de entrega 24h..."
+        class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary resize-y"
+      ></textarea>
+    </div>
+
+    <!-- Observaciones internas (solo personal) -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between">
+        <label for="quote-internal-notes" class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1">
+          <span class="mat-icon text-sm text-amber-500 select-none" aria-hidden="true">lock</span>
+          <span>Observaciones internas <span class="text-slate-400 font-normal">(no visibles en PDF)</span></span>
+        </label>
+        <span class="text-[11px] font-mono text-slate-400">
+          {{ form.controls.internalNotes.value.length }}/2000
+        </span>
+      </div>
+      <textarea
+        id="quote-internal-notes"
+        rows="2"
+        maxlength="2000"
+        formControlName="internalNotes"
+        placeholder="Notas internas de seguimiento para el equipo comercial..."
+        class="w-full px-3.5 py-2.5 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary resize-y"
+      ></textarea>
+    </div>
+
+    <!-- Acciones -->
+    <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <button
+        type="button"
+        (click)="onCancel()"
+        [disabled]="isSubmitting()"
+        class="px-4 py-2.5 min-h-[44px] text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+      >
+        Cancelar
+      </button>
+
+      <button
+        type="submit"
+        [disabled]="!canSubmit()"
+        data-testid="btn-submit-quote"
+        class="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-xs sm:text-sm font-semibold rounded-xl bg-primary hover:bg-primary-700 text-on-primary shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        @if (isSubmitting()) {
+          <span class="mat-icon text-base animate-spin select-none" aria-hidden="true">sync</span>
+          <span>Generando PDF...</span>
+        } @else {
+          <span class="mat-icon text-base select-none" aria-hidden="true">picture_as_pdf</span>
+          <span>Generar Cotización y Descargar PDF</span>
+        }
+      </button>
+    </div>
+  </form>
+</div>

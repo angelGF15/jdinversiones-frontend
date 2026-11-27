@@ -1,0 +1,230 @@
+<div class="stock-balances-tab flex flex-col gap-4 w-full">
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Barra de Filtros -->
+  <section
+    aria-label="Filtros de existencias actuales"
+    class="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por SKU, producto o lote...'"
+      [selects]="selectFilters()"
+      [toggles]="toggleFilters"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+  </section>
+
+  <!-- Tabla de Existencias y Paginación -->
+  <section class="flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de existencias actuales">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      [rowTrackBy]="trackStockRow"
+      emptyTitle="Sin existencias registradas"
+      emptyDescription="No se encontraron saldos de inventario que coincidan con los filtros aplicados."
+      emptyIcon="inventory_2"
+      ariaLabel="Tabla de existencias actuales por lote y almacén"
+    >
+      <!-- 1. Producto + SKU + Botón Ver Consolidado -->
+      <ng-template [dataTableColumn]="'productName'" let-item>
+        <div class="flex flex-col min-w-0 py-0.5 gap-0.5">
+          <span
+            class="text-sm font-semibold text-slate-900 dark:text-white truncate"
+            [title]="item.productName"
+          >
+            {{ item.productName }}
+          </span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+              {{ item.productSku }}
+            </span>
+            <button
+              type="button"
+              (click)="onOpenConsolidatedStock(item)"
+              class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+            >
+              Ver consolidado
+            </button>
+          </div>
+        </div>
+      </ng-template>
+
+      <!-- 2. Lote -->
+      <ng-template [dataTableColumn]="'lotNumber'" let-item>
+        <a
+          [routerLink]="['/admin/inventory/lots', item.lotId]"
+          class="inline-flex items-center px-2 py-0.5 rounded-lg font-mono text-xs font-bold bg-slate-100 text-slate-800 hover:text-primary border border-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700/80"
+          matTooltip="Ver detalle del lote"
+        >
+          {{ item.lotNumber }}
+        </a>
+      </ng-template>
+
+      <!-- 3. Almacén + Badge si no activo -->
+      <ng-template [dataTableColumn]="'warehouseName'" let-item>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
+            {{ item.warehouseName }}
+          </span>
+          @if (item.warehouseStatusCode !== 'active') {
+            <span
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700"
+            >
+              {{ getWarehouseStatusLabel(item.warehouseStatusCode) }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- 4. Disponible -->
+      <ng-template [dataTableColumn]="'quantityAvailable'" let-item>
+        <span
+          class="font-mono tabular-nums text-sm font-bold"
+          [ngClass]="{
+            'text-red-600 dark:text-red-400': item.quantityAvailable === 0,
+            'text-amber-600 dark:text-amber-400': item.quantityAvailable > 0 && item.isLowStock,
+            'text-slate-900 dark:text-white': item.quantityAvailable > 0 && !item.isLowStock
+          }"
+        >
+          {{ item.quantityAvailable }}
+        </span>
+      </ng-template>
+
+      <!-- 5. Reservado -->
+      <ng-template [dataTableColumn]="'quantityReserved'" let-item>
+        <span class="font-mono tabular-nums text-sm text-slate-600 dark:text-slate-300">
+          {{ item.quantityReserved }}
+        </span>
+      </ng-template>
+
+      <!-- 6. Alerta Mínima + Botón editar inline -->
+      <ng-template [dataTableColumn]="'minStockAlert'" let-item>
+        <div class="flex items-center justify-center gap-1 font-mono tabular-nums">
+          <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {{ item.minStockAlert }}
+          </span>
+          <button
+            *hasPermission="'INVENTORY_EDIT'"
+            type="button"
+            (click)="onOpenMinStockAlert(item)"
+            matTooltip="Editar umbral mínimo de alerta"
+            [attr.aria-label]="'Editar alerta mínima de ' + item.lotNumber + ' en ' + item.warehouseName"
+            class="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-primary hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <span class="mat-icon text-sm select-none" aria-hidden="true">edit</span>
+          </button>
+        </div>
+      </ng-template>
+
+      <!-- 7. Estado de Stock -->
+      <ng-template [dataTableColumn]="'status'" let-item>
+        <div class="flex justify-center">
+          @if (item.quantityAvailable === 0) {
+            <span
+              role="status"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200 dark:bg-red-500/10 dark:text-red-400 dark:border-red-500/20"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-red-500" aria-hidden="true"></span>
+              <span>Agotado</span>
+            </span>
+          } @else if (item.isLowStock) {
+            <span
+              role="status"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500" aria-hidden="true"></span>
+              <span>Stock bajo</span>
+            </span>
+          } @else {
+            <span
+              role="status"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true"></span>
+              <span>Óptimo</span>
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- 8. Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-item>
+        <div class="flex items-center justify-end gap-1">
+          <!-- Ajustar stock (deshabilitado si almacén no está activo) -->
+          <span
+            *hasPermission="'INVENTORY_CREATE'"
+            [matTooltip]="
+              isWarehouseActive(item)
+                ? 'Registrar movimiento / ajuste de stock'
+                : 'No se pueden registrar movimientos porque el almacén está en estado ' +
+                  getWarehouseStatusLabel(item.warehouseStatusCode)
+            "
+          >
+            <button
+              type="button"
+              (click)="onOpenAdjustStock(item)"
+              [disabled]="!isWarehouseActive(item)"
+              [attr.aria-label]="'Ajustar stock de ' + item.lotNumber + ' en ' + item.warehouseName"
+              class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <span class="mat-icon text-lg select-none" aria-hidden="true">tune</span>
+            </button>
+          </span>
+
+          <!-- Alerta mínima -->
+          <button
+            *hasPermission="'INVENTORY_EDIT'"
+            type="button"
+            (click)="onOpenMinStockAlert(item)"
+            matTooltip="Configurar alerta mínima"
+            [attr.aria-label]="'Configurar alerta mínima de ' + item.lotNumber"
+            class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-amber-600 hover:bg-amber-50 dark:text-slate-400 dark:hover:text-amber-400 dark:hover:bg-amber-950/30 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">notifications_active</span>
+          </button>
+
+          <!-- Stock consolidado -->
+          <button
+            type="button"
+            (click)="onOpenConsolidatedStock(item)"
+            matTooltip="Ver stock consolidado del producto"
+            [attr.aria-label]="'Ver stock consolidado de ' + item.productName"
+            class="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:text-sky-600 hover:bg-sky-50 dark:text-slate-400 dark:hover:text-sky-400 dark:hover:bg-sky-950/30 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">summarize</span>
+          </button>
+        </div>
+      </ng-template>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>

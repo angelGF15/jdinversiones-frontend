@@ -83,11 +83,30 @@ export interface Social {
   instagramUrl: string | null;
 }
 
+/** Textos e información institucional del escaparate público (GET /config/public). */
+export interface StorefrontSettings {
+  heroTitle: string | null;
+  heroSubtitle: string | null;
+  heroCtaLabel: string | null;
+  about: string | null;
+  address: string | null;
+  hours?: string | null;
+  mapEmbedUrl?: string | null;
+}
+
+/** Moneda por defecto expuesta en el branding público (GET /config/public). */
+export interface PublicCurrency {
+  code: string;
+  symbol: string;
+}
+
 /** Datos públicos de marca y contacto consumidos sin autenticación (GET /config/public). */
 export interface PublicBranding {
   brand: Brand;
   contact: Contact;
   social: Social;
+  storefront?: StorefrontSettings;
+  currency?: PublicCurrency;
 }
 
 /** Moneda activa del catálogo de divisas (GET /config/currencies). */
@@ -170,4 +189,22 @@ export interface UpdateNotificationRecipientRequest {
 /** Payload de cambio de estado de contacto (PATCH /:id/status). */
 export interface SetRecipientStatusRequest {
   isActive: boolean;
+}
+
+// ==============================================================================
+// MÉTODOS DE PAGO
+// ==============================================================================
+
+/** Método de pago configurable desde el panel administrativo (GET /config/payment-methods). */
+export interface AdminPaymentMethod {
+  id: string;
+  name: string;
+  instructions: string | null;
+  isActive: boolean;
+}
+
+/** Payload de actualización de un método de pago (PATCH /config/payment-methods/:id). */
+export interface UpdatePaymentMethodRequest {
+  instructions?: string | null;
+  isActive?: boolean;
 }

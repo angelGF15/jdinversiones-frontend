@@ -1,0 +1,230 @@
+<div class="config-payment-methods flex flex-col gap-5 w-full">
+  <!-- Cabecera de la sección -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+        Métodos de Pago del Sitio Público
+      </h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Configura las instrucciones mostradas en el checkout y habilita o desactiva cada forma de pago.
+      </p>
+    </div>
+
+    <div
+      role="status"
+      class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 self-start sm:self-auto"
+    >
+      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+      <span class="tabular-nums"><strong>{{ activeCount() }}</strong> activos</span>
+      <span class="text-slate-300 dark:text-slate-700">|</span>
+      <span class="tabular-nums">Total: <strong>{{ methods().length }}</strong></span>
+    </div>
+  </div>
+
+  <!-- Banner de Error -->
+  @if (errorMessage(); as errMsg) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      data-testid="payment-methods-error"
+      class="p-4 rounded-2xl bg-danger-50 dark:bg-danger-950/40 border border-danger-200 dark:border-danger-900/50 flex items-start justify-between gap-3 text-danger-700 dark:text-danger-300 shadow-sm"
+    >
+      <div class="flex items-start gap-3">
+        <span class="mat-icon text-xl select-none flex-shrink-0 mt-0.5" aria-hidden="true">error_outline</span>
+        <p class="text-sm font-medium">{{ errMsg }}</p>
+      </div>
+      <div class="flex items-center gap-2 flex-shrink-0">
+        @if (methods().length === 0) {
+          <button
+            type="button"
+            (click)="loadMethods()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-danger-100 hover:bg-danger-200 dark:bg-danger-900/60 dark:hover:bg-danger-800/80 text-danger-800 dark:text-danger-200 transition-colors"
+          >
+            <span class="mat-icon text-base select-none" aria-hidden="true">refresh</span>
+            <span>Reintentar</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="errorMessage.set(null)"
+            aria-label="Cerrar error"
+            class="p-1 rounded-lg hover:bg-danger-100 dark:hover:bg-danger-900/60 transition-colors"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">close</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Banner de Éxito -->
+  @if (successMessage(); as okMsg) {
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="payment-methods-success"
+      class="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/50 flex items-center justify-between gap-3 text-emerald-800 dark:text-emerald-300 shadow-sm"
+    >
+      <div class="flex items-center gap-2.5 text-sm font-medium">
+        <span class="mat-icon text-xl select-none text-emerald-600 dark:text-emerald-400" aria-hidden="true">check_circle</span>
+        <span>{{ okMsg }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="successMessage.set(null)"
+        aria-label="Cerrar notificación"
+        class="p-1 rounded-lg text-emerald-600 hover:bg-emerald-100 dark:text-emerald-400 dark:hover:bg-emerald-900/60 transition-colors"
+      >
+        <span class="mat-icon text-lg select-none" aria-hidden="true">close</span>
+      </button>
+    </div>
+  }
+
+  <!-- Skeleton de Carga -->
+  @if (isLoading()) {
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 animate-pulse" aria-busy="true" aria-label="Cargando métodos de pago">
+      @for (item of [1, 2]; track item) {
+        <div class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="h-5 w-44 rounded bg-slate-200 dark:bg-slate-800"></div>
+            <div class="h-7 w-20 rounded-full bg-slate-200 dark:bg-slate-800"></div>
+          </div>
+          <div class="h-24 w-full rounded-xl bg-slate-100 dark:bg-slate-800/50"></div>
+          <div class="h-10 w-40 rounded-xl bg-slate-200 dark:bg-slate-800 ml-auto"></div>
+        </div>
+      }
+    </div>
+  } @else if (methods().length === 0 && !errorMessage()) {
+    <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 text-center space-y-2">
+      <span class="mat-icon text-4xl text-slate-400 select-none" aria-hidden="true">payments</span>
+      <p class="font-semibold text-sm text-slate-800 dark:text-slate-200">
+        No hay métodos de pago registrados
+      </p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Verifica las semillas de base de datos para habilitar formas de pago en el sitio público.
+      </p>
+    </div>
+  } @else {
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      @for (method of methods(); track method.id) {
+        <article
+          class="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm flex flex-col justify-between gap-4"
+        >
+          <!-- Encabezado de tarjeta + Toggle -->
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-primary/10 dark:bg-primary/20 text-primary dark:text-primary-300 shrink-0">
+                <span class="mat-icon text-xl select-none" aria-hidden="true">payments</span>
+              </span>
+              <div class="min-w-0">
+                <h3 class="font-display font-bold text-base text-slate-900 dark:text-white truncate">
+                  {{ method.name }}
+                </h3>
+                <div class="flex items-center gap-2 mt-1">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                    [ngClass]="
+                      method.isActive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/50'
+                        : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                    "
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full"
+                      [ngClass]="method.isActive ? 'bg-emerald-500' : 'bg-slate-400'"
+                    ></span>
+                    {{ method.isActive ? 'Activo' : 'Inactivo' }}
+                  </span>
+
+                  @if (isLastActive(method)) {
+                    <span class="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                      Último activo
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Toggle Activo/Inactivo -->
+            <button
+              type="button"
+              role="switch"
+              [attr.aria-checked]="method.isActive"
+              [attr.aria-label]="(method.isActive ? 'Desactivar ' : 'Activar ') + method.name"
+              [attr.data-testid]="'toggle-pm-' + method.id"
+              (click)="toggleActive(method)"
+              [disabled]="!canEdit() || savingId() === method.id"
+              class="inline-flex items-center gap-2 min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors motion-reduce:transition-none disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              [ngClass]="
+                method.isActive
+                  ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700/80'
+              "
+            >
+              <span
+                class="relative inline-flex w-9 h-5 rounded-full transition-colors"
+                [ngClass]="method.isActive ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-600'"
+              >
+                <span
+                  class="inline-block w-4 h-4 rounded-full bg-white shadow transform transition-transform mt-0.5"
+                  [ngClass]="method.isActive ? 'translate-x-4 ml-0.5' : 'translate-x-0.5'"
+                ></span>
+              </span>
+              <span>{{ method.isActive ? 'Activo' : 'Inactivo' }}</span>
+            </button>
+          </div>
+
+          <!-- Editor de Instrucciones -->
+          <div class="space-y-1.5">
+            <label
+              [for]="'pm-instructions-' + method.id"
+              class="block text-xs font-semibold text-slate-700 dark:text-slate-200"
+            >
+              Instrucciones para el cliente
+            </label>
+            <textarea
+              [id]="'pm-instructions-' + method.id"
+              rows="3"
+              [ngModel]="getDraftInstruction(method.id)"
+              (ngModelChange)="onInstructionChange(method.id, $event)"
+              [readonly]="!canEdit()"
+              [disabled]="savingId() === method.id"
+              placeholder="Ej. Cuentas bancarias, horario de confirmación o instrucciones de pago al recibir..."
+              class="w-full px-3.5 py-2.5 rounded-xl text-sm bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary disabled:opacity-60"
+            ></textarea>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">
+              Se muestran al cliente durante el checkout y en la confirmación del pedido.
+            </p>
+          </div>
+
+          <!-- Botón Guardar Instrucciones -->
+          <div class="flex items-center justify-end">
+            <button
+              type="button"
+              [attr.data-testid]="'save-pm-' + method.id"
+              (click)="saveInstructions(method)"
+              [disabled]="!canEdit() || !hasInstructionChanges(method) || savingId() === method.id"
+              class="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-primary hover:bg-primary-700 text-on-primary text-xs sm:text-sm font-semibold shadow-sm transition-colors motion-reduce:transition-none disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              @if (savingId() === method.id) {
+                <span class="mat-icon text-base animate-spin select-none" aria-hidden="true">refresh</span>
+                <span>Guardando...</span>
+              } @else {
+                <span class="mat-icon text-base select-none" aria-hidden="true">save</span>
+                <span>Guardar instrucciones</span>
+              }
+            </button>
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  <!-- Nota Informativa -->
+  <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800/80 flex items-start gap-3 text-xs text-slate-500 dark:text-slate-400">
+    <span class="mat-icon text-base select-none mt-0.5 text-slate-400" aria-hidden="true">info</span>
+    <p>
+      <strong>Regla de negocio:</strong> Debe permanecer al menos un método de pago activo para que los clientes puedan finalizar pedidos desde la tienda pública.
+    </p>
+  </div>
+</div>

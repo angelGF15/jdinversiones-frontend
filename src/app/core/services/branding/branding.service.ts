@@ -21,6 +21,15 @@ import { applyMaterialTokens } from '../../utils/material-palette.util';
 const BRANDING_TRANSFER_KEY = makeStateKey<PublicBranding>('jd_brand_state');
 const COLOR_STORAGE_KEY = 'jd_brand_primary';
 const DEFAULT_PRIMARY_COLOR = '#032EDD';
+const DEFAULT_HERO_TITLE = 'Tecnología móvil y respaldo técnico en un solo lugar';
+const DEFAULT_HERO_SUBTITLE =
+  'Dispositivos seleccionados, accesorios originales y asesoría directa por WhatsApp con inventario en tiempo real.';
+const DEFAULT_HERO_CTA_LABEL = 'Explorar catálogo';
+const DEFAULT_COMPANY_ABOUT =
+  'Especialistas en dispositivos móviles, accesorios seleccionados y servicio técnico confiable con inventario verificado en tiempo real.';
+const DEFAULT_COMPANY_ADDRESS = 'Honduras';
+const DEFAULT_CURRENCY_CODE = 'HNL';
+const DEFAULT_CURRENCY_SYMBOL = 'L';
 
 @Injectable({
   providedIn: 'root',
@@ -31,6 +40,9 @@ export class BrandingService {
   private readonly configService = inject(ConfigService);
   private readonly transferState = inject(TransferState);
   private readonly titleService = inject(Title);
+
+  /** Bandera para evitar sobrescribir títulos SEO dinámicos en rutas públicas. */
+  private readonly customPageTitleActive = signal(false);
 
   // --- Signals de Estado de Marca Institucional ---
   public readonly branding = signal<PublicBranding | null>(null);
@@ -58,6 +70,35 @@ export class BrandingService {
   public readonly contact = computed(() => this.branding()?.contact ?? null);
   public readonly social = computed(() => this.branding()?.social ?? null);
 
+  // --- Signals de Escaparate Público y Moneda ---
+  public readonly heroTitle = computed(
+    () => this.branding()?.storefront?.heroTitle?.trim() || DEFAULT_HERO_TITLE
+  );
+  public readonly heroSubtitle = computed(
+    () => this.branding()?.storefront?.heroSubtitle?.trim() || DEFAULT_HERO_SUBTITLE
+  );
+  public readonly heroCtaLabel = computed(
+    () => this.branding()?.storefront?.heroCtaLabel?.trim() || DEFAULT_HERO_CTA_LABEL
+  );
+  public readonly companyAbout = computed(
+    () => this.branding()?.storefront?.about?.trim() || DEFAULT_COMPANY_ABOUT
+  );
+  public readonly companyAddress = computed(
+    () => this.branding()?.storefront?.address?.trim() || DEFAULT_COMPANY_ADDRESS
+  );
+  public readonly companyHours = computed(
+    () => this.branding()?.storefront?.hours ?? null
+  );
+  public readonly companyMapEmbedUrl = computed(
+    () => this.branding()?.storefront?.mapEmbedUrl ?? null
+  );
+  public readonly currencyCode = computed(
+    () => this.branding()?.currency?.code?.trim() || DEFAULT_CURRENCY_CODE
+  );
+  public readonly currencySymbol = computed(
+    () => this.branding()?.currency?.symbol?.trim() || DEFAULT_CURRENCY_SYMBOL
+  );
+
   constructor() {
     // Sincronización instantánea de color antes del primer paint para evitar flash
     if (this.isBrowser) {
@@ -70,12 +111,22 @@ export class BrandingService {
       const tag = this.tagline();
       const logo = this.logoUrl();
       const primary = this.primaryColor();
+      const hasCustomTitle = this.customPageTitleActive();
 
       if (this.isBrowser) {
-        this.titleService.setTitle(`${name} - ${tag}`);
+        if (!hasCustomTitle) {
+          this.titleService.setTitle(`${name} - ${tag}`);
+        }
         this.updateFavicon(name, logo, primary);
       }
     });
+  }
+
+  /**
+   * Indica si una ruta pública (via SeoService) controla actualmente el <title> del documento.
+   */
+  public setCustomTitleActive(active: boolean): void {
+    this.customPageTitleActive.set(active);
   }
 
   /**
@@ -151,6 +202,8 @@ export class BrandingService {
       brand: updatedBrand,
       contact: current?.contact ?? { email: null, phone: null, whatsapp: null },
       social: current?.social ?? { facebookUrl: null, instagramUrl: null },
+      storefront: current?.storefront,
+      currency: current?.currency,
     };
 
     this.branding.set(nextBranding);

@@ -1,0 +1,8 @@
+:host {
+  display: block;
+}
+
+.contact-map-fallback-bg {
+  background-image: radial-gradient(circle at 1px 1px, rgb(148 163 184 / 0.22) 1px, transparent 0);
+  background-size: 24px 24px;
+}

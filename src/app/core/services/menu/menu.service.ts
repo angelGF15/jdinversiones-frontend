@@ -30,12 +30,18 @@ export class MenuService {
 
     // Inventario y Productos
     package: 'inventory_2',
+    packagecheck: 'fact_check',
     box: 'inventory',
     boxes: 'inventory',
     archive: 'archive',
     tag: 'sell',
     tags: 'style',
+    trademark: 'branding_watermark',
     barcode: 'qr_code_2',
+    warehouse: 'warehouse',
+    layers: 'layers',
+    qrcode: 'qr_code_2',
+    swaphoriz: 'swap_horiz',
 
     // Ventas y Comercio
     shoppingbag: 'shopping_bag',
@@ -45,16 +51,26 @@ export class MenuService {
     creditcard: 'credit_card',
     receipt: 'receipt_long',
     dollar: 'attach_money',
+    dollarsign: 'attach_money',
     dollartsign: 'attach_money',
+    pluscircle: 'add_circle',
+    history: 'history',
+    radio: 'cell_tower',
 
     // Usuarios y Clientes
     users: 'people_alt',
+    userlist: 'groups',
+    usercircle: 'account_circle',
     user: 'person',
     usercog: 'manage_accounts',
     usercheck: 'how_to_reg',
     userplus: 'person_add',
     userminus: 'person_remove',
     contact: 'contact_page',
+
+    // Órdenes y Documentos
+    clipboardlist: 'assignment',
+    listordered: 'format_list_numbered',
 
     // Seguridad y Roles
     shield: 'admin_panel_settings',
@@ -76,10 +92,12 @@ export class MenuService {
     analytics: 'analytics',
     barchart: 'bar_chart',
     barchart2: 'bar_chart',
+    barchart3: 'bar_chart',
     linechart: 'show_chart',
     piechart: 'pie_chart',
     trendingup: 'trending_up',
     trendingdown: 'trending_down',
+    trophy: 'emoji_events',
     filetext: 'description',
     filespreadsheet: 'table_chart',
 

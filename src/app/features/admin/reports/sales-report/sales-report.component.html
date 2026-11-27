@@ -1,0 +1,837 @@
+<div class="flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Reporte de Ventas
+        </h1>
+        @if (period(); as per) {
+          <span
+            class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums"
+          >
+            {{ per.dateFrom | date: 'dd/MM/yyyy' }} — {{ per.dateTo | date: 'dd/MM/yyyy' }}
+          </span>
+        }
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Desempeño de ventas confirmadas, comparativo contra el período anterior y seguimiento separado de cotizaciones.
+      </p>
+    </div>
+
+    <!-- Botones de exportación RBAC -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        *hasPermission="'REPORT_EXPORT'"
+        type="button"
+        (click)="onExport('xlsx')"
+        [disabled]="isExporting() || isLoading()"
+        data-testid="btn-export-xlsx"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+      >
+        <span
+          class="mat-icon text-lg select-none"
+          [class.animate-spin]="exportingFormat() === 'xlsx'"
+          aria-hidden="true"
+        >
+          {{ exportingFormat() === 'xlsx' ? 'sync' : 'table_view' }}
+        </span>
+        <span>{{ exportingFormat() === 'xlsx' ? 'Exportando...' : 'Exportar Excel' }}</span>
+      </button>
+
+      <button
+        *hasPermission="'REPORT_EXPORT'"
+        type="button"
+        (click)="onExport('pdf')"
+        [disabled]="isExporting() || isLoading()"
+        data-testid="btn-export-pdf"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-semibold text-sm shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"
+      >
+        <span
+          class="mat-icon text-lg select-none"
+          [class.animate-spin]="exportingFormat() === 'pdf'"
+          aria-hidden="true"
+        >
+          {{ exportingFormat() === 'pdf' ? 'sync' : 'picture_as_pdf' }}
+        </span>
+        <span>{{ exportingFormat() === 'pdf' ? 'Exportando...' : 'Exportar PDF' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Panel de Filtros -->
+  <section
+    aria-label="Filtros del reporte de ventas"
+    class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4"
+  >
+    <!-- Presets de rango -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Rango de fechas">
+        @for (preset of datePresets; track preset.value) {
+          <button
+            type="button"
+            (click)="selectPreset(preset.value)"
+            [attr.data-testid]="'preset-' + preset.value"
+            [ngClass]="
+              activePreset() === preset.value
+                ? 'bg-primary text-on-primary border-primary shadow-sm'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+            "
+            class="px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border transition-colors cursor-pointer"
+          >
+            {{ preset.label }}
+          </button>
+        }
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="applyFilters()"
+          [disabled]="isLoading()"
+          data-testid="btn-apply-filters"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold bg-primary text-on-primary hover:bg-primary-700 transition-colors cursor-pointer disabled:opacity-50"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">refresh</span>
+          <span>Actualizar</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="clearFilters()"
+          [disabled]="!hasCustomFilters() || isLoading()"
+          data-testid="btn-clear-filters"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">filter_alt_off</span>
+          <span>Limpiar</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Fechas personalizadas, agrupación, categoría y producto -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div>
+        <label for="sales-date-from" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          Desde
+        </label>
+        <input
+          id="sales-date-from"
+          type="date"
+          [ngModel]="dateFrom()"
+          (ngModelChange)="onDateFromChange($event)"
+          data-testid="input-date-from"
+          class="w-full px-3 py-2 min-h-[40px] rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+
+      <div>
+        <label for="sales-date-to" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          Hasta
+        </label>
+        <input
+          id="sales-date-to"
+          type="date"
+          [ngModel]="dateTo()"
+          (ngModelChange)="onDateToChange($event)"
+          data-testid="input-date-to"
+          class="w-full px-3 py-2 min-h-[40px] rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+      </div>
+
+      <div>
+        <label for="sales-group-by" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          Agrupación
+        </label>
+        <select
+          id="sales-group-by"
+          [ngModel]="groupBy()"
+          (ngModelChange)="onGroupByChange($event)"
+          data-testid="select-group-by"
+          class="w-full px-3 py-2 min-h-[40px] rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          @for (opt of groupByOptions; track opt.value) {
+            <option [value]="opt.value">{{ opt.label }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="sales-category" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          Categoría
+        </label>
+        <select
+          id="sales-category"
+          [ngModel]="categoryId()"
+          (ngModelChange)="onCategoryChange($event)"
+          data-testid="select-category"
+          class="w-full px-3 py-2 min-h-[40px] rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="">Todas las categorías</option>
+          @for (cat of categories(); track cat.id) {
+            <option [value]="cat.id">{{ cat.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="sales-product" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+          Producto
+        </label>
+        <select
+          id="sales-product"
+          [ngModel]="productId()"
+          (ngModelChange)="onProductChange($event)"
+          data-testid="select-product"
+          class="w-full px-3 py-2 min-h-[40px] rounded-xl text-sm bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary"
+        >
+          <option value="">Todos los productos</option>
+          @for (prod of products(); track prod.id) {
+            <option [value]="prod.id">{{ prod.sku }} — {{ prod.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <!-- Selector múltiple de canales -->
+    @if (channels().length > 0) {
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+            Canales de venta (selección múltiple)
+          </span>
+          @if (selectedChannelIds().length > 0) {
+            <button
+              type="button"
+              (click)="clearChannels()"
+              class="text-xs font-semibold text-primary hover:underline cursor-pointer"
+            >
+              Todos los canales ({{ selectedChannelIds().length }} selec.)
+            </button>
+          }
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @for (ch of channels(); track ch.id) {
+            @let selected = isChannelSelected(ch.id);
+            @let visual = getChannelVisual(ch.code);
+            <button
+              type="button"
+              (click)="toggleChannel(ch.id)"
+              [attr.aria-pressed]="selected"
+              [attr.data-testid]="'channel-chip-' + ch.id"
+              [ngClass]="
+                selected
+                  ? 'bg-primary text-on-primary border-primary shadow-sm'
+                  : 'bg-slate-50 dark:bg-slate-800/70 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+              "
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer"
+            >
+              <span class="mat-icon text-sm select-none" aria-hidden="true">{{ visual.icon }}</span>
+              <span>{{ ch.name }}</span>
+              @if (!ch.isActive) {
+                <span class="text-[10px] opacity-80">(hist.)</span>
+              }
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    @if (dateValidationError()) {
+      <p class="text-xs font-medium text-red-600 dark:text-red-400" role="alert">
+        {{ dateValidationError() }}
+      </p>
+    }
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  @if (isLoading()) {
+    <div class="p-10 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
+      <span class="mat-icon text-3xl animate-spin text-primary select-none" aria-hidden="true">sync</span>
+      <p class="text-sm font-medium">Generando comparativo de ventas y cotizaciones...</p>
+    </div>
+  } @else if (summary(); as sum) {
+    <!-- 5 Tarjetas KPI comparativas -->
+    <section
+      aria-label="Indicadores comparativos de ventas confirmadas"
+      class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4"
+    >
+      <!-- Ingresos Totales -->
+      <article class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Ingresos Totales</span>
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center">
+            <span class="mat-icon text-lg select-none" aria-hidden="true">payments</span>
+          </span>
+        </div>
+        <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums" data-testid="kpi-revenue">
+          L {{ sum.revenueTotal | number: '1.2-2' }}
+        </p>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span
+            class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums"
+            [ngClass]="getGrowthBadgeClasses(sum.revenueGrowthPct)"
+            data-testid="kpi-revenue-growth"
+          >
+            <span class="mat-icon text-xs select-none" aria-hidden="true">
+              {{ getGrowthIcon(sum.revenueGrowthPct) }}
+            </span>
+            @if (sum.revenueGrowthPct !== null) {
+              <span>{{ sum.revenueGrowthPct > 0 ? '+' : '' }}{{ sum.revenueGrowthPct | number: '1.1-1' }}%</span>
+            } @else {
+              <span>Sin base ant.</span>
+            }
+          </span>
+          <span class="text-[11px] text-slate-400 tabular-nums">
+            Ant: L {{ sum.prevRevenueTotal | number: '1.2-2' }}
+          </span>
+        </div>
+      </article>
+
+      <!-- Ventas Confirmadas -->
+      <article class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Ventas Confirmadas</span>
+          <span class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 flex items-center justify-center">
+            <span class="mat-icon text-lg select-none" aria-hidden="true">receipt_long</span>
+          </span>
+        </div>
+        <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums" data-testid="kpi-sales-count">
+          {{ sum.salesCount | number }}
+        </p>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span
+            class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-semibold border tabular-nums"
+            [ngClass]="getGrowthBadgeClasses(sum.salesCountGrowthPct)"
+          >
+            <span class="mat-icon text-xs select-none" aria-hidden="true">
+              {{ getGrowthIcon(sum.salesCountGrowthPct) }}
+            </span>
+            @if (sum.salesCountGrowthPct !== null) {
+              <span>{{ sum.salesCountGrowthPct > 0 ? '+' : '' }}{{ sum.salesCountGrowthPct | number: '1.1-1' }}%</span>
+            } @else {
+              <span>Sin base ant.</span>
+            }
+          </span>
+          <span class="text-[11px] text-slate-400 tabular-nums">
+            Ant: {{ sum.prevSalesCount | number }}
+          </span>
+        </div>
+      </article>
+
+      <!-- Unidades Vendidas -->
+      <article class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Unidades Vendidas</span>
+          <span class="w-9 h-9 rounded-xl bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 flex items-center justify-center">
+            <span class="mat-icon text-lg select-none" aria-hidden="true">shopping_bag</span>
+          </span>
+        </div>
+        <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums" data-testid="kpi-units-sold">
+          {{ sum.unitsSold | number }}
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+          Desc. aplicados: L {{ sum.discount | number: '1.2-2' }}
+        </p>
+      </article>
+
+      <!-- Ticket Promedio -->
+      <article class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Ticket Promedio</span>
+          <span class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center">
+            <span class="mat-icon text-lg select-none" aria-hidden="true">point_of_sale</span>
+          </span>
+        </div>
+        <p class="text-xl font-bold text-slate-900 dark:text-white tabular-nums" data-testid="kpi-avg-ticket">
+          L {{ sum.avgTicket | number: '1.2-2' }}
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">Por transacción confirmada</p>
+      </article>
+
+      <!-- Ganancia Bruta Estimada -->
+      <article class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Ganancia Bruta Est.</span>
+          <span class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
+            <span class="mat-icon text-lg select-none" aria-hidden="true">trending_up</span>
+          </span>
+        </div>
+        <p class="text-xl font-bold text-emerald-700 dark:text-emerald-400 tabular-nums" data-testid="kpi-gross-profit">
+          L {{ sum.grossProfit | number: '1.2-2' }}
+        </p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+          @if (grossMarginPct() !== null) {
+            Margen bruto: {{ grossMarginPct() | number: '1.1-1' }}%
+          } @else {
+            Sin ingresos en período
+          }
+        </p>
+      </article>
+    </section>
+
+    <!-- Gráfico interactivo de serie temporal -->
+    <section
+      aria-label="Serie temporal de ventas"
+      class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm space-y-4"
+    >
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">
+            Evolución Temporal de Ventas Confirmadas
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Pasa el cursor o selecciona una barra para inspeccionar el detalle del período.
+          </p>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 self-start">
+          <button
+            type="button"
+            (click)="setChartMetric('revenue')"
+            [ngClass]="
+              chartMetric() === 'revenue'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400'
+            "
+            class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+          >
+            Ingresos
+          </button>
+          <button
+            type="button"
+            (click)="setChartMetric('profit')"
+            [ngClass]="
+              chartMetric() === 'profit'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400'
+            "
+            class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+          >
+            Ganancia
+          </button>
+          <button
+            type="button"
+            (click)="setChartMetric('salesCount')"
+            [ngClass]="
+              chartMetric() === 'salesCount'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                : 'text-slate-600 dark:text-slate-400'
+            "
+            class="px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer"
+          >
+            # Ventas
+          </button>
+        </div>
+      </div>
+
+      @if (series().length === 0) {
+        <div class="py-10 text-center text-sm text-slate-500 dark:text-slate-400">
+          No hay ventas confirmadas registradas en el rango seleccionado.
+        </div>
+      } @else {
+        <!-- Detalle del punto activo -->
+        @if (hoveredPoint(); as pt) {
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 text-xs">
+            <span class="font-bold text-slate-900 dark:text-white">{{ pt.label }}</span>
+            <span class="text-slate-600 dark:text-slate-300 tabular-nums">
+              Ingresos: <strong class="text-slate-900 dark:text-white">L {{ pt.revenue | number: '1.2-2' }}</strong>
+            </span>
+            <span class="text-slate-600 dark:text-slate-300 tabular-nums">
+              Ganancia: <strong class="text-emerald-600 dark:text-emerald-400">L {{ pt.profit | number: '1.2-2' }}</strong>
+            </span>
+            <span class="text-slate-600 dark:text-slate-300 tabular-nums">
+              Ventas: <strong class="text-slate-900 dark:text-white">{{ pt.salesCount }}</strong> ({{ pt.unitsSold }} uds.)
+            </span>
+          </div>
+        }
+
+        <!-- Barras interactivas -->
+        <div class="overflow-x-auto pb-2">
+          <div class="flex items-end gap-2 h-52 min-w-[420px] pt-4 px-1">
+            @for (point of series(); track point.bucket) {
+              @let heightPct = getPointBarHeightPct(point);
+              @let isSelected = hoveredPoint()?.bucket === point.bucket;
+              <button
+                type="button"
+                (mouseenter)="hoveredPoint.set(point)"
+                (focus)="hoveredPoint.set(point)"
+                (click)="hoveredPoint.set(point)"
+                [matTooltip]="point.label + ': L ' + (point.revenue | number: '1.2-2') + ' (' + point.salesCount + ' ventas)'"
+                class="flex-1 min-w-[28px] h-full flex flex-col justify-end items-center gap-1.5 group cursor-pointer focus:outline-none"
+              >
+                <div class="w-full flex-1 flex items-end justify-center">
+                  <div
+                    class="w-full max-w-[38px] rounded-t-lg transition-all duration-200"
+                    [style.height.%]="heightPct"
+                    [ngClass]="
+                      chartMetric() === 'profit'
+                        ? isSelected
+                          ? 'bg-emerald-500 shadow-sm'
+                          : 'bg-emerald-500/75 group-hover:bg-emerald-500'
+                        : isSelected
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-primary/75 group-hover:bg-primary'
+                    "
+                  ></div>
+                </div>
+                <span
+                  class="text-[10px] font-medium truncate max-w-full"
+                  [ngClass]="
+                    isSelected
+                      ? 'text-slate-900 dark:text-white font-bold'
+                      : 'text-slate-500 dark:text-slate-400'
+                  "
+                >
+                  {{ point.label }}
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Desgloses por Canal / Categoría / Producto -->
+    <section
+      aria-label="Desglose de ventas confirmadas"
+      class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden"
+    >
+      <div class="flex flex-wrap items-center gap-1 p-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40">
+        <button
+          type="button"
+          (click)="setBreakdownTab('channel')"
+          data-testid="tab-by-channel"
+          [ngClass]="
+            activeBreakdownTab() === 'channel'
+              ? 'bg-primary text-on-primary shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+          "
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <span>Por Canal</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/10 dark:bg-white/10 tabular-nums">
+            {{ byChannel().length }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          (click)="setBreakdownTab('category')"
+          data-testid="tab-by-category"
+          [ngClass]="
+            activeBreakdownTab() === 'category'
+              ? 'bg-primary text-on-primary shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+          "
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <span>Por Categoría</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/10 dark:bg-white/10 tabular-nums">
+            {{ byCategory().length }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          (click)="setBreakdownTab('product')"
+          data-testid="tab-by-product"
+          [ngClass]="
+            activeBreakdownTab() === 'product'
+              ? 'bg-primary text-on-primary shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800'
+          "
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+        >
+          <span>Por Producto</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/10 dark:bg-white/10 tabular-nums">
+            {{ byProduct().length }}
+          </span>
+        </button>
+      </div>
+
+      <!-- Tab Por Canal -->
+      @if (activeBreakdownTab() === 'channel') {
+        @if (byChannel().length === 0) {
+          <div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No hay ventas por canal en este período.
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/40 dark:bg-slate-800/20">
+                  <th class="px-4 py-3">Canal</th>
+                  <th class="px-4 py-3 text-right">Ventas</th>
+                  <th class="px-4 py-3 text-right">Unidades</th>
+                  <th class="px-4 py-3 text-right">Ticket Prom.</th>
+                  <th class="px-4 py-3 text-right">Ingresos (HNL)</th>
+                  <th class="px-4 py-3 w-44">Participación</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                @for (item of byChannel(); track item.channelId) {
+                  @let visual = getChannelVisual(item.channelCode);
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2">
+                        <span
+                          class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+                          [ngClass]="visual.badgeClass"
+                        >
+                          <span class="mat-icon text-xs select-none" aria-hidden="true">{{ visual.icon }}</span>
+                          <span>{{ item.channelName }}</span>
+                        </span>
+                        @if (!item.isActive) {
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
+                            Desactivado
+                          </span>
+                        }
+                      </div>
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs">{{ item.salesCount | number }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs">{{ item.unitsSold | number }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs">L {{ item.avgTicket | number: '1.2-2' }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs font-bold text-slate-900 dark:text-white">
+                      L {{ item.revenue | number: '1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                          <div class="h-full bg-primary rounded-full" [style.width.%]="item.sharePct"></div>
+                        </div>
+                        <span class="text-xs font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300 w-11 text-right">
+                          {{ item.sharePct | number: '1.1-1' }}%
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- Tab Por Categoría -->
+      @if (activeBreakdownTab() === 'category') {
+        @if (byCategory().length === 0) {
+          <div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No hay ventas por categoría en este período.
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/40 dark:bg-slate-800/20">
+                  <th class="px-4 py-3">Categoría</th>
+                  <th class="px-4 py-3 text-right">Ventas</th>
+                  <th class="px-4 py-3 text-right">Unidades</th>
+                  <th class="px-4 py-3 text-right">Ingresos (HNL)</th>
+                  <th class="px-4 py-3 w-44">Participación</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                @for (item of byCategory(); track item.categoryId ?? item.categoryName) {
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ item.categoryName }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs">{{ item.salesCount | number }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs">{{ item.unitsSold | number }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs font-bold text-slate-900 dark:text-white">
+                      L {{ item.revenue | number: '1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3">
+                      <div class="flex items-center gap-2">
+                        <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                          <div class="h-full bg-cyan-500 rounded-full" [style.width.%]="item.sharePct"></div>
+                        </div>
+                        <span class="text-xs font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300 w-11 text-right">
+                          {{ item.sharePct | number: '1.1-1' }}%
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- Tab Por Producto -->
+      @if (activeBreakdownTab() === 'product') {
+        @if (byProduct().length === 0) {
+          <div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No hay ventas por producto en este período.
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/40 dark:bg-slate-800/20">
+                  <th class="px-4 py-3">SKU</th>
+                  <th class="px-4 py-3">Producto</th>
+                  <th class="px-4 py-3">Categoría / Marca</th>
+                  <th class="px-4 py-3 text-right">Ventas</th>
+                  <th class="px-4 py-3 text-right">Unidades</th>
+                  <th class="px-4 py-3 text-right">Ingresos</th>
+                  <th class="px-4 py-3 text-right">Costo</th>
+                  <th class="px-4 py-3 text-right">Utilidad</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                @for (item of byProduct(); track item.productId) {
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {{ item.sku }}
+                    </td>
+                    <td class="px-4 py-3 font-semibold text-slate-900 dark:text-white">{{ item.productName }}</td>
+                    <td class="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
+                      {{ item.categoryName || 'Sin categoría' }} · {{ item.brandName || 'Sin marca' }}
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs">{{ item.salesCount | number }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs font-semibold">{{ item.unitsSold | number }}</td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                      L {{ item.revenue | number: '1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      L {{ item.cost | number: '1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono tabular-nums text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                      L {{ item.profit | number: '1.2-2' }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+
+    <!-- SECCIÓN ESTRICTAMENTE SEPARADA DE COTIZACIONES -->
+    @if (quotes(); as quotesSection) {
+      <section
+        aria-label="Cotizaciones emitidas no contabilizadas como venta"
+        data-testid="quotes-section"
+        class="rounded-2xl bg-white dark:bg-slate-900 border-2 border-violet-200/90 dark:border-violet-800/60 shadow-sm overflow-hidden"
+      >
+        <div class="p-4 sm:p-5 bg-violet-50/70 dark:bg-violet-950/25 border-b border-violet-200/80 dark:border-violet-800/50 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="w-8 h-8 rounded-xl bg-violet-600/15 text-violet-700 dark:text-violet-300 flex items-center justify-center">
+                <span class="mat-icon text-lg select-none" aria-hidden="true">request_quote</span>
+              </span>
+              <h2 class="text-base font-bold text-violet-950 dark:text-violet-100">
+                Cotizaciones emitidas — no contabilizadas como venta
+              </h2>
+            </div>
+            <p class="text-xs text-violet-800/80 dark:text-violet-300/80">
+              Las cotizaciones mostradas aquí se mantienen estrictamente separadas y excluidas de los totales e indicadores de ventas confirmadas.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800/60">
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Cotizaciones</p>
+              <p class="text-base font-bold text-violet-700 dark:text-violet-300 tabular-nums" data-testid="quotes-count">
+                {{ quotesSection.quotesCount | number }}
+              </p>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-violet-200 dark:border-violet-800/60">
+              <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Monto Cotizado (HNL)</p>
+              <p class="text-base font-bold text-violet-700 dark:text-violet-300 tabular-nums" data-testid="quotes-total">
+                L {{ quotesSection.quotesTotalAmount | number: '1.2-2' }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        @if (quotesSection.items.length === 0) {
+          <div class="p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No se emitieron cotizaciones en el período consultado.
+          </div>
+        } @else {
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-slate-800/30">
+                  <th class="px-4 py-3">Folio</th>
+                  <th class="px-4 py-3">Cliente</th>
+                  <th class="px-4 py-3">Fecha Emisión</th>
+                  <th class="px-4 py-3">Vigencia</th>
+                  <th class="px-4 py-3 text-right">Ítems / Uds.</th>
+                  <th class="px-4 py-3 text-right">Monto Total</th>
+                  <th class="px-4 py-3 text-right">Detalle</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                @for (quote of quotesSection.items; track quote.orderId) {
+                  <tr class="hover:bg-violet-50/40 dark:hover:bg-violet-950/20 transition-colors">
+                    <td class="px-4 py-3 whitespace-nowrap">
+                      <a
+                        [routerLink]="['/admin/orders', quote.orderId]"
+                        class="font-mono text-xs font-bold text-violet-700 dark:text-violet-300 hover:underline"
+                      >
+                        {{ quote.orderNumber }}
+                      </a>
+                    </td>
+                    <td class="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      {{ quote.customerName }}
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {{ quote.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      @if (quote.validUntil) {
+                        {{ quote.validUntil | date: 'dd/MM/yyyy' }}
+                      } @else {
+                        <span class="text-slate-400">Sin vigencia</span>
+                      }
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono text-xs tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {{ quote.itemsCount }} ít. · {{ quote.totalUnits }} u.
+                    </td>
+                    <td class="px-4 py-3 text-right font-mono text-xs tabular-nums font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                      L {{ quote.total | number: '1.2-2' }}
+                    </td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                      <a
+                        [routerLink]="['/admin/orders', quote.orderId]"
+                        [attr.data-testid]="'quote-link-' + quote.orderId"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-violet-700 dark:text-violet-300 hover:bg-violet-100 dark:hover:bg-violet-900/40 transition-colors"
+                      >
+                        <span>Ver</span>
+                        <span class="mat-icon text-sm select-none" aria-hidden="true">arrow_forward</span>
+                      </a>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+  }
+</div>

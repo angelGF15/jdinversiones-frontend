@@ -6,6 +6,10 @@ module.exports = {
   darkMode: 'class',
   theme: {
     extend: {
+      fontFamily: {
+        display: ['"Space Grotesk"', 'Inter', 'sans-serif'],
+        sans: ['Inter', 'Roboto', 'sans-serif'],
+      },
       colors: {
         primary: {
           DEFAULT: 'rgb(var(--primary-500) / <alpha-value>)',

@@ -139,4 +139,67 @@ describe('BrandingService', () => {
     const rootStyle = document.documentElement.style;
     expect(rootStyle.getPropertyValue('--primary-500')).toBeTruthy();
   });
+
+  it('debe exponer valores fallback para storefront y moneda cuando no vienen en branding', () => {
+    expect(service.heroTitle()).toBe('Tecnología móvil y respaldo técnico en un solo lugar');
+    expect(service.heroSubtitle()).toBe(
+      'Dispositivos seleccionados, accesorios originales y asesoría directa por WhatsApp con inventario en tiempo real.'
+    );
+    expect(service.heroCtaLabel()).toBe('Explorar catálogo');
+    expect(service.companyAbout()).toBeTruthy();
+    expect(service.companyAddress()).toBe('Honduras');
+    expect(service.companyHours()).toBeNull();
+    expect(service.companyMapEmbedUrl()).toBeNull();
+    expect(service.currencyCode()).toBe('HNL');
+    expect(service.currencySymbol()).toBe('L');
+  });
+
+  it('debe reflejar storefront y moneda personalizados cuando vienen en GET /config/public', (done) => {
+    const richBranding: PublicBranding = {
+      ...mockBranding,
+      storefront: {
+        heroTitle: 'Smartphones Garantizados',
+        heroSubtitle: 'Entrega inmediata en todo el país',
+        heroCtaLabel: 'Ver equipos',
+        about: 'Más de 10 años de respaldo técnico.',
+        address: 'Tegucigalpa, Honduras',
+        hours: 'Lun–Sáb: 8:00 AM – 6:00 PM',
+        mapEmbedUrl: 'https://www.google.com/maps/embed?pb=!1m18',
+      },
+      currency: {
+        code: 'USD',
+        symbol: '$',
+      },
+    };
+    configServiceSpy.getPublicBranding.and.returnValue(of(richBranding));
+
+    service.load().subscribe(() => {
+      expect(service.heroTitle()).toBe('Smartphones Garantizados');
+      expect(service.heroSubtitle()).toBe('Entrega inmediata en todo el país');
+      expect(service.heroCtaLabel()).toBe('Ver equipos');
+      expect(service.companyAbout()).toBe('Más de 10 años de respaldo técnico.');
+      expect(service.companyAddress()).toBe('Tegucigalpa, Honduras');
+      expect(service.companyHours()).toBe('Lun–Sáb: 8:00 AM – 6:00 PM');
+      expect(service.companyMapEmbedUrl()).toBe('https://www.google.com/maps/embed?pb=!1m18');
+      expect(service.currencyCode()).toBe('USD');
+      expect(service.currencySymbol()).toBe('$');
+      done();
+    });
+  });
+
+  it('no debe sobrescribir el título cuando customPageTitleActive está activo', () => {
+    TestBed.flushEffects();
+    titleServiceSpy.setTitle.calls.reset();
+
+    service.setCustomTitleActive(true);
+    service.patchBrandLocally({ name: 'Marca Pública' });
+    TestBed.flushEffects();
+
+    expect(titleServiceSpy.setTitle).not.toHaveBeenCalled();
+
+    service.setCustomTitleActive(false);
+    TestBed.flushEffects();
+
+    expect(titleServiceSpy.setTitle).toHaveBeenCalledWith('Marca Pública - Tienda y Centro Técnico');
+  });
 });

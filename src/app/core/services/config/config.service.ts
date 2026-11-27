@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../environments/environment';
 import {
+  AdminPaymentMethod,
   CreateNotificationRecipientRequest,
   Currency,
   NotificationChannelListResponse,
@@ -16,6 +17,7 @@ import {
   Setting,
   SettingListResponse,
   UpdateNotificationRecipientRequest,
+  UpdatePaymentMethodRequest,
   UpdateSettingsRequest,
 } from '../../models/config.models';
 
@@ -179,5 +181,31 @@ export class ConfigService {
    */
   public listRecipientTypes(): Observable<NotificationRecipientTypeListResponse> {
     return this.http.get<NotificationRecipientTypeListResponse>(`${this.baseUrl}/recipient-types`);
+  }
+
+  // ==========================================================================
+  // MÉTODOS DE PAGO
+  // ==========================================================================
+
+  /**
+   * GET /config/payment-methods — lista los métodos de pago configurables.
+   * Requiere permiso CONFIG_VIEW.
+   */
+  public listPaymentMethods(): Observable<AdminPaymentMethod[]> {
+    return this.http
+      .get<{ items: AdminPaymentMethod[] }>(`${this.baseUrl}/payment-methods`)
+      .pipe(map((r) => r.items ?? []));
+  }
+
+  /**
+   * PATCH /config/payment-methods/:id — actualiza instrucciones y/o estado de un método de pago.
+   * Devuelve 409 si se intenta desactivar el último método de pago activo.
+   * Requiere permiso CONFIG_EDIT.
+   */
+  public updatePaymentMethod(
+    id: string,
+    payload: UpdatePaymentMethodRequest
+  ): Observable<AdminPaymentMethod> {
+    return this.http.patch<AdminPaymentMethod>(`${this.baseUrl}/payment-methods/${id}`, payload);
   }
 }

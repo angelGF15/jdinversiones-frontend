@@ -1,0 +1,326 @@
+<div class="orders-list-container flex flex-col gap-5 w-full">
+  <!-- Cabecera -->
+  <header class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          Órdenes y Cotizaciones
+        </h1>
+        <span
+          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 tabular-nums"
+        >
+          {{ total() }}
+        </span>
+      </div>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Gestiona pedidos recibidos desde la tienda pública, controla estados, reintenta notificaciones y emite cotizaciones en PDF.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        *hasPermission="'SALES_CREATE'"
+        type="button"
+        (click)="onOpenNewQuoteDialog()"
+        data-testid="btn-new-quote"
+        class="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-primary hover:bg-primary-700 text-on-primary font-semibold text-sm shadow-sm hover:shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary dark:focus-visible:ring-offset-slate-900"
+      >
+        <span class="mat-icon text-lg select-none" aria-hidden="true">request_quote</span>
+        <span>Nueva Cotización</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Tarjetas KPI rápidas -->
+  <section
+    aria-label="Resumen de órdenes y cotizaciones en página"
+    class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4"
+  >
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">schedule</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Pendientes (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ pendingPageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-violet-500/10 text-violet-700 dark:text-violet-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">request_quote</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Cotizaciones (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ quotesPageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div
+        class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+        [ngClass]="
+          failedAlertsPageCount() > 0
+            ? 'bg-red-500/10 text-red-600 dark:text-red-400'
+            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+        "
+      >
+        <span class="mat-icon text-xl select-none" aria-hidden="true">
+          {{ failedAlertsPageCount() > 0 ? 'notifications_off' : 'notifications_active' }}
+        </span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Alertas Fallidas</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          {{ failedAlertsPageCount() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-2xs flex items-center gap-3.5">
+      <div class="w-11 h-11 rounded-xl bg-primary/10 text-primary-700 dark:text-primary-300 flex items-center justify-center flex-shrink-0">
+        <span class="mat-icon text-xl select-none" aria-hidden="true">payments</span>
+      </div>
+      <div class="min-w-0">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Monto Vigente (pág.)</p>
+        <p class="text-lg font-bold text-slate-900 dark:text-white tabular-nums">
+          L {{ activePageTotal() | number: '1.2-2' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Banner de error -->
+  @if (errorMessage() && !isLoading()) {
+    <div
+      role="alert"
+      aria-live="assertive"
+      class="flex items-center justify-between gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/40 text-red-700 dark:text-red-300 text-sm"
+    >
+      <div class="flex items-center gap-3">
+        <span class="mat-icon text-xl text-red-500 select-none" aria-hidden="true">error_outline</span>
+        <span class="font-medium">{{ errorMessage() }}</span>
+      </div>
+      <button
+        type="button"
+        (click)="retry()"
+        class="px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-red-700 dark:text-red-300 border border-red-300 dark:border-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+      >
+        Reintentar
+      </button>
+    </div>
+  }
+
+  <!-- Filtros y Rango de Fechas -->
+  <section
+    aria-label="Filtros de órdenes y cotizaciones"
+    class="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm"
+  >
+    <app-list-filters
+      [searchPlaceholder]="'Buscar por folio (ORD- / COT-), cliente, correo, teléfono o SKU...'"
+      [selects]="selectFilters()"
+      [initialValues]="queryState.filters()"
+      (filterChange)="onFilterChange($event)"
+    />
+
+    <app-date-range-bar
+      [dateFrom]="dateFrom()"
+      [dateTo]="dateTo()"
+      (rangeChange)="onDateRangeChange($event)"
+    />
+  </section>
+
+  <!-- Tabla de Órdenes y Cotizaciones -->
+  <section class="flex flex-col gap-3 sm:gap-4 w-full" aria-label="Tabla de órdenes y cotizaciones">
+    <app-data-table
+      [columns]="columns"
+      [data]="items()"
+      [loading]="isLoading()"
+      emptyTitle="No se encontraron órdenes ni cotizaciones"
+      emptyDescription="Prueba ajustando los filtros, el estado o el rango de fechas seleccionado."
+      emptyIcon="assignment"
+      ariaLabel="Tabla de órdenes y cotizaciones"
+      (rowClick)="onOpenDetail($event)"
+    >
+      <!-- Folio, Origen y Alerta de Notificaciones -->
+      <ng-template [dataTableColumn]="'orderNumber'" let-order>
+        @let origin = getOriginVisual(order.checkoutTypeCode, order.statusCode);
+        <div class="flex flex-col gap-1 py-0.5 min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-mono text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+              {{ order.orderNumber }}
+            </span>
+            <span
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border whitespace-nowrap"
+              [ngClass]="origin.badgeClass"
+            >
+              <span class="mat-icon text-[11px] select-none" aria-hidden="true">{{ origin.icon }}</span>
+              <span>{{ origin.label }}</span>
+            </span>
+          </div>
+
+          @if (order.failedNotificationsCount > 0) {
+            <button
+              type="button"
+              (click)="onOpenNotifications(order, $event)"
+              data-testid="btn-failed-notifications"
+              matTooltip="Ver notificaciones fallidas y reintentar envío"
+              class="self-start inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-red-500/10 text-red-700 dark:text-red-300 border border-red-500/20 hover:bg-red-500/20 transition-colors cursor-pointer"
+            >
+              <span class="mat-icon text-[11px] select-none" aria-hidden="true">notifications_off</span>
+              <span>{{ order.failedNotificationsCount }} fallida{{ order.failedNotificationsCount === 1 ? '' : 's' }}</span>
+            </button>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Cliente -->
+      <ng-template [dataTableColumn]="'customerName'" let-order>
+        <div class="flex flex-col min-w-0 py-0.5 gap-0.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            @if (order.customerId && canViewCustomer()) {
+              <a
+                [routerLink]="['/admin/customers', order.customerId]"
+                (click)="$event.stopPropagation()"
+                class="text-xs sm:text-sm font-semibold text-primary-700 dark:text-primary-300 hover:underline truncate"
+              >
+                {{ order.customerName }}
+              </a>
+            } @else {
+              <span class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {{ order.customerName }}
+              </span>
+            }
+
+            @if (order.isGuest) {
+              <span
+                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 flex-shrink-0"
+              >
+                Invitado
+              </span>
+            }
+          </div>
+
+          @if (order.customerEmail || order.customerPhone) {
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {{ order.customerPhone || order.customerEmail }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Método de pago -->
+      <ng-template [dataTableColumn]="'paymentMethodName'" let-order>
+        <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+          {{ order.paymentMethodName }}
+        </span>
+      </ng-template>
+
+      <!-- Estado -->
+      <ng-template [dataTableColumn]="'statusCode'" let-order>
+        @let visual = getStatusVisual(order.statusCode, order.statusName);
+        <div class="flex justify-center">
+          <span
+            role="status"
+            class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border whitespace-nowrap"
+            [ngClass]="visual.badgeClass"
+          >
+            <span class="mat-icon text-xs select-none" aria-hidden="true">{{ visual.icon }}</span>
+            <span>{{ visual.label }}</span>
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Total e Ítems -->
+      <ng-template [dataTableColumn]="'total'" let-order>
+        <div class="flex flex-col items-end">
+          <span
+            class="font-mono tabular-nums text-sm font-bold"
+            [ngClass]="
+              order.statusCode === 'cancelled'
+                ? 'text-slate-400 dark:text-slate-500 line-through'
+                : 'text-slate-900 dark:text-white'
+            "
+          >
+            L {{ order.total | number: '1.2-2' }}
+          </span>
+          <span class="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+            {{ order.itemsCount }} prod. · {{ order.totalUnits }} u.
+          </span>
+        </div>
+      </ng-template>
+
+      <!-- Fecha y Vigencia -->
+      <ng-template [dataTableColumn]="'createdAt'" let-order>
+        <div class="flex flex-col gap-0.5">
+          <span class="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-300">
+            {{ order.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+          </span>
+          @if (isQuote(order.statusCode) && order.validUntil) {
+            <span class="text-[11px] font-medium text-violet-700 dark:text-violet-300">
+              Válida hasta {{ order.validUntil | date: 'dd/MM/yyyy' }}
+            </span>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Acciones -->
+      <ng-template [dataTableColumn]="'Acciones'" let-order>
+        <div class="flex items-center justify-end gap-1">
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); onOpenDetail(order)"
+            matTooltip="Ver detalle"
+            [attr.aria-label]="'Ver detalle de ' + order.orderNumber"
+            class="w-10 h-10 flex items-center justify-center rounded-xl text-slate-500 hover:text-primary hover:bg-slate-100 dark:text-slate-400 dark:hover:text-primary-300 dark:hover:bg-slate-800 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <span class="mat-icon text-lg select-none" aria-hidden="true">visibility</span>
+          </button>
+
+          @if (isQuote(order.statusCode)) {
+            <button
+              type="button"
+              (click)="onDownloadQuotePdf(order, $event)"
+              [disabled]="downloadingPdfId() === order.id"
+              data-testid="btn-quick-pdf"
+              matTooltip="Descargar Cotización PDF"
+              [attr.aria-label]="'Descargar PDF de cotización ' + order.orderNumber"
+              class="w-10 h-10 flex items-center justify-center rounded-xl text-violet-600 hover:bg-violet-50 dark:text-violet-400 dark:hover:bg-violet-950/30 transition-colors cursor-pointer disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            >
+              @if (downloadingPdfId() === order.id) {
+                <span class="mat-icon text-lg animate-spin select-none" aria-hidden="true">sync</span>
+              } @else {
+                <span class="mat-icon text-lg select-none" aria-hidden="true">picture_as_pdf</span>
+              }
+            </button>
+          }
+        </div>
+      </ng-template>
+
+      <!-- Empty State Action -->
+      <div emptyAction *hasPermission="'SALES_CREATE'">
+        <button
+          type="button"
+          (click)="onOpenNewQuoteDialog()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] text-xs font-semibold rounded-xl bg-primary text-on-primary hover:bg-primary-700 transition-colors shadow-sm cursor-pointer"
+        >
+          <span class="mat-icon text-base select-none" aria-hidden="true">request_quote</span>
+          <span>Nueva Cotización</span>
+        </button>
+      </div>
+    </app-data-table>
+
+    <app-pagination
+      [page]="queryState.page()"
+      [pageSize]="queryState.pageSize()"
+      [total]="total()"
+      [totalPages]="totalPages()"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    />
+  </section>
+</div>
