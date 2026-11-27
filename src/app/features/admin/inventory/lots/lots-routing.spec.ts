@@ -81,7 +81,7 @@ describe('Lots Routing & RBAC Protection', () => {
       authStateSpy.hasPermission.and.returnValue(false);
       const blocked = TestBed.runInInjectionContext(() => permissionGuard(snapshot, mockState));
       expect(blocked instanceof UrlTree).toBeTrue();
-      expect(router.serializeUrl(blocked as UrlTree)).toBe('/admin');
+      expect(router.serializeUrl(blocked as UrlTree)).toBe('/admin/sin-acceso');
       expect(snackBarSpy.open).toHaveBeenCalled();
     });
   });

@@ -55,7 +55,30 @@ describe('permissionGuard', () => {
     expect(snackBarSpy.open).not.toHaveBeenCalled();
   });
 
-  it('debe denegar el acceso, mostrar snackbar y redirigir a /admin si falta el permiso', () => {
+  it('debe denegar el acceso, mostrar snackbar y redirigir a /admin/dashboard si falta el permiso pero tiene DASHBOARD_VIEW', () => {
+    authStateSpy.hasPermission.and.callFake((perm: string) => perm === 'DASHBOARD_VIEW');
+
+    const routeWithPermission = {
+      data: { requiredPermission: 'USER_CREATE' },
+    } as unknown as ActivatedRouteSnapshot;
+
+    const result = TestBed.runInInjectionContext(() =>
+      permissionGuard(routeWithPermission, mockState)
+    );
+
+    expect(authStateSpy.hasPermission).toHaveBeenCalledWith('USER_CREATE');
+    expect(authStateSpy.hasPermission).toHaveBeenCalledWith('DASHBOARD_VIEW');
+    expect(snackBarSpy.open).toHaveBeenCalledWith(
+      'No tienes permiso para acceder a esta sección.',
+      'Cerrar',
+      jasmine.any(Object)
+    );
+    expect(result instanceof UrlTree).toBeTrue();
+    const urlTree = result as UrlTree;
+    expect(router.serializeUrl(urlTree)).toBe('/admin/dashboard');
+  });
+
+  it('debe redirigir a /admin/sin-acceso si falta el permiso requerido y tampoco posee DASHBOARD_VIEW', () => {
     authStateSpy.hasPermission.and.returnValue(false);
 
     const routeWithPermission = {
@@ -67,13 +90,29 @@ describe('permissionGuard', () => {
     );
 
     expect(authStateSpy.hasPermission).toHaveBeenCalledWith('USER_CREATE');
+    expect(authStateSpy.hasPermission).toHaveBeenCalledWith('DASHBOARD_VIEW');
     expect(snackBarSpy.open).toHaveBeenCalledWith(
       'No tienes permiso para acceder a esta sección.',
       'Cerrar',
       jasmine.any(Object)
     );
     expect(result instanceof UrlTree).toBeTrue();
-    const urlTree = result as UrlTree;
-    expect(router.serializeUrl(urlTree)).toBe('/admin');
+    expect(router.serializeUrl(result as UrlTree)).toBe('/admin/sin-acceso');
+  });
+
+  it('debe redirigir directamente a /admin/sin-acceso si falta DASHBOARD_VIEW en /admin/dashboard (sin bucles)', () => {
+    authStateSpy.hasPermission.and.returnValue(false);
+
+    const dashboardRoute = {
+      data: { requiredPermission: 'DASHBOARD_VIEW' },
+    } as unknown as ActivatedRouteSnapshot;
+
+    const result = TestBed.runInInjectionContext(() =>
+      permissionGuard(dashboardRoute, { url: '/admin/dashboard' } as RouterStateSnapshot)
+    );
+
+    expect(authStateSpy.hasPermission).toHaveBeenCalledWith('DASHBOARD_VIEW');
+    expect(result instanceof UrlTree).toBeTrue();
+    expect(router.serializeUrl(result as UrlTree)).toBe('/admin/sin-acceso');
   });
 });

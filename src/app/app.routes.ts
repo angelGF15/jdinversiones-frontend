@@ -75,9 +75,18 @@ export const routes: Routes = [
       },
       {
         path: 'dashboard',
+        canActivate: [permissionGuard],
+        data: { requiredPermission: 'DASHBOARD_VIEW' },
         loadComponent: () =>
           import('./features/admin/dashboard/dashboard.component').then(
             (m) => m.DashboardComponent
+          ),
+      },
+      {
+        path: 'sin-acceso',
+        loadComponent: () =>
+          import('./features/admin/no-access/no-access.component').then(
+            (m) => m.NoAccessComponent
           ),
       },
       {

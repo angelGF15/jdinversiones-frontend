@@ -141,6 +141,30 @@ describe('refreshTokenInterceptor', () => {
     expect(tokenStore.hasTokens()).toBeTrue();
   });
 
+  it('debe ejecutar refresh ante 401 en rutas privadas aunque contengan "public" en otro segmento o query', () => {
+    tokenStore.setTokens({
+      accessToken: 'old-expired-token',
+      refreshToken: 'valid-refresh-token',
+    });
+
+    let privateData: unknown;
+    http.get('/admin/public/settings?next=/public/home').subscribe((res) => {
+      privateData = res;
+    });
+
+    const initialReq = httpMock.expectOne('/admin/public/settings?next=/public/home');
+    initialReq.flush('Expired', { status: 401, statusText: 'Unauthorized' });
+
+    const refreshReq = httpMock.expectOne(`${apiUrl}/auth/refresh`);
+    refreshReq.flush(mockNewTokens);
+
+    const retryReq = httpMock.expectOne('/admin/public/settings?next=/public/home');
+    expect(retryReq.request.headers.get('Authorization')).toBe('Bearer new-refreshed-access-token');
+    retryReq.flush({ ok: true });
+
+    expect(privateData).toEqual({ ok: true });
+  });
+
   it('ante 401 en endpoint protegido, debe ejecutar refresh y reintentar con nuevo token', () => {
     tokenStore.setTokens({
       accessToken: 'old-expired-token',

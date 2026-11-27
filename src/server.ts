@@ -9,9 +9,30 @@ import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
+function resolveAllowedHosts(): string[] {
+  const configuredHosts = (process.env['ALLOWED_HOSTS'] ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter((host) => host.length > 0);
+
+  if (configuredHosts.length > 0) {
+    return configuredHosts;
+  }
+
+  return process.env['NODE_ENV'] === 'production' ? [] : ['localhost'];
+}
+
 const app = express();
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
 const angularApp = new AngularNodeAppEngine({
-  allowedHosts: ['2p4zkwwp-4200.use2.devtunnels.ms', '*.use2.devtunnels.ms', 'localhost'],
+  allowedHosts: resolveAllowedHosts(),
 });
 
 /**

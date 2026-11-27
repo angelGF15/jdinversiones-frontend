@@ -9,7 +9,8 @@ import { AuthState } from '../auth/auth.state';
  *
  * Si el usuario no posee el permiso:
  * 1. Muestra un snackbar notificando: "No tienes permiso para acceder a esta sección."
- * 2. Redirige a la raíz del panel administrativo (/admin) mediante UrlTree.
+ * 2. Redirige a `/admin/dashboard` si posee `DASHBOARD_VIEW`, o a `/admin/sin-acceso` en caso contrario
+ *    (evitando bucles infinitos si tampoco tiene acceso al dashboard).
  *
  * Si la ruta no especifica requiredPermission, permite el acceso libremente (compatibilidad).
  */
@@ -34,5 +35,10 @@ export const permissionGuard: CanActivateFn = (route, _state) => {
     verticalPosition: 'bottom',
   });
 
-  return router.createUrlTree(['/admin']);
+  const fallbackRoute =
+    requiredPermission !== 'DASHBOARD_VIEW' && authState.hasPermission('DASHBOARD_VIEW')
+      ? '/admin/dashboard'
+      : '/admin/sin-acceso';
+
+  return router.createUrlTree([fallbackRoute]);
 };

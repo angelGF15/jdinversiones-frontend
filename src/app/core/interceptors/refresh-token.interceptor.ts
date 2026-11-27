@@ -2,10 +2,11 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { Observable, throwError, catchError, switchMap, map, finalize, shareReplay } from 'rxjs';
-import { AuthService } from '../auth/auth.service';
+import { throwError, catchError, switchMap } from 'rxjs';
 import { AuthState } from '../auth/auth.state';
+import { TokenRefreshService } from '../auth/token-refresh.service';
 import { TokenStoreService } from '../auth/token-store.service';
+import { isPublicApiRequest } from './auth.interceptor';
 
 /**
  * Encabezado interno para marcar una petición que ya fue reintentada con un nuevo token.
@@ -14,24 +15,16 @@ import { TokenStoreService } from '../auth/token-store.service';
 const RETRY_HEADER = 'X-JD-Refresh-Retried';
 
 /**
- * Referencia compartida al flujo de refresco en curso.
- * Garantiza que múltiples peticiones concurrentes con 401 se encolen y compartan
- * una única llamada a /auth/refresh.
- */
-let ongoingRefresh$: Observable<string> | null = null;
-
-/**
  * Interceptor que captura respuestas HTTP 401 (Unauthorized) y ejecuta automáticamente
  * la rotación del par de tokens (accessToken y refreshToken) sin interrumpir la experiencia
  * del usuario.
  * 
- * Excluye peticiones a /auth/login y /auth/refresh para no interferir con validaciones
- * de credenciales ni crear bucles de refresco.
+ * Excluye endpoints públicos para no interferir con validaciones de credenciales ni crear bucles.
  */
 export const refreshTokenInterceptor: HttpInterceptorFn = (req, next) => {
   const platformId = inject(PLATFORM_ID);
-  const authService = inject(AuthService);
   const authState = inject(AuthState);
+  const tokenRefreshService = inject(TokenRefreshService);
   const tokenStore = inject(TokenStoreService);
   const router = inject(Router);
 
@@ -49,12 +42,7 @@ export const refreshTokenInterceptor: HttpInterceptorFn = (req, next) => {
 
       // Excluir endpoints de auth, catálogo público y branding público para no interferir
       // con la sesión ni redirigir visitantes públicos a /login
-      if (
-        req.url.includes('/auth/login') ||
-        req.url.includes('/auth/refresh') ||
-        req.url.includes('/config/public') ||
-        req.url.includes('/public/')
-      ) {
+      if (isPublicApiRequest(req.url)) {
         return throwError(() => error);
       }
 
@@ -74,35 +62,8 @@ export const refreshTokenInterceptor: HttpInterceptorFn = (req, next) => {
         return throwError(() => error);
       }
 
-      // Si no hay un refresco en curso, iniciar uno nuevo compartido
-      if (!ongoingRefresh$) {
-        ongoingRefresh$ = authService.refresh(refreshToken).pipe(
-          map((response) => {
-            // Sobrescribir ambos tokens (rotativo) y perfil si viene incluido
-            authState.updateTokens({
-              accessToken: response.accessToken,
-              refreshToken: response.refreshToken,
-            });
-            if (response.profile) {
-              authState.setProfile(response.profile);
-            }
-            return response.accessToken;
-          }),
-          catchError((refreshError) => {
-            // Si el refresh falla (expirado, inválido), limpiar todo y redirigir
-            authState.clearSession();
-            router.navigate(['/login']);
-            return throwError(() => refreshError);
-          }),
-          finalize(() => {
-            ongoingRefresh$ = null;
-          }),
-          shareReplay(1)
-        );
-      }
-
-      // Reintentar la petición original con el nuevo access token
-      return ongoingRefresh$.pipe(
+      // Compartir la rotación en curso mediante TokenRefreshService y reintentar la petición original
+      return tokenRefreshService.refresh(refreshToken).pipe(
         switchMap((newAccessToken) => {
           const retryReq = req.clone({
             setHeaders: {

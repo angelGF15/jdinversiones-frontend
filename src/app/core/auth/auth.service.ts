@@ -9,12 +9,14 @@ import {
   RefreshRequest,
 } from './models/auth.models';
 import { User } from '../models/user.models';
+import { TokenStoreService } from './token-store.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly tokenStore = inject(TokenStoreService);
   private readonly apiUrl = environment.apiUrl;
 
   /**
@@ -35,12 +37,15 @@ export class AuthService {
   }
 
   /**
-   * Cierra la sesión en el backend (stateless).
+   * Cierra la sesión en el backend revocando el refreshToken vigente cuando existe.
    * Si la petición falla o no hay conexión, se captura el error y se emite void para permitir
    * que el frontend descarte siempre los tokens locales sin bloquear al usuario.
    */
   public logout(): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/auth/logout`, {}).pipe(
+    const refreshToken = this.tokenStore.getRefreshToken();
+    const payload: Partial<RefreshRequest> = refreshToken ? { refreshToken } : {};
+
+    return this.http.post<void>(`${this.apiUrl}/auth/logout`, payload).pipe(
       map(() => void 0),
       catchError(() => of(void 0))
     );

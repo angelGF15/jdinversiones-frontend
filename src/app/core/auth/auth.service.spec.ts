@@ -3,12 +3,14 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { AuthService } from './auth.service';
+import { TokenStoreService } from './token-store.service';
 import { LoginRequest, LoginResponse, Profile } from './models/auth.models';
 import { environment } from '../../../environments/environment';
 
 describe('AuthService', () => {
   let service: AuthService;
   let httpMock: HttpTestingController;
+  let tokenStoreSpy: jasmine.SpyObj<TokenStoreService>;
   const apiUrl = environment.apiUrl;
 
   const mockProfile: Profile = {
@@ -34,11 +36,15 @@ describe('AuthService', () => {
   };
 
   beforeEach(() => {
+    tokenStoreSpy = jasmine.createSpyObj('TokenStoreService', ['getRefreshToken']);
+    tokenStoreSpy.getRefreshToken.and.returnValue(null);
+
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: TokenStoreService, useValue: tokenStoreSpy },
         AuthService,
       ],
     });
@@ -84,13 +90,30 @@ describe('AuthService', () => {
     req.flush(mockLoginResponse);
   });
 
-  it('logout() debe realizar petición POST a /auth/logout', () => {
+  it('logout() debe enviar { refreshToken } cuando existe un refreshToken almacenado', () => {
+    tokenStoreSpy.getRefreshToken.and.returnValue('stored-refresh-token');
+
     service.logout().subscribe((res) => {
       expect(res).toBeUndefined();
     });
 
     const req = httpMock.expectOne(`${apiUrl}/auth/logout`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ refreshToken: 'stored-refresh-token' });
+
+    req.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('logout() debe enviar {} cuando no existe refreshToken almacenado', () => {
+    tokenStoreSpy.getRefreshToken.and.returnValue(null);
+
+    service.logout().subscribe((res) => {
+      expect(res).toBeUndefined();
+    });
+
+    const req = httpMock.expectOne(`${apiUrl}/auth/logout`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({});
 
     req.flush(null, { status: 204, statusText: 'No Content' });
   });

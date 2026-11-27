@@ -22,5 +22,5 @@ export class DataTableColumnDirective {
    */
   @Input('dataTableColumn') name!: string;
 
-  constructor(public readonly templateRef: TemplateRef<any>) {}
+  constructor(public readonly templateRef: TemplateRef<unknown>) {}
 }

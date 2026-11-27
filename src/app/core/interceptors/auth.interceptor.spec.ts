@@ -104,6 +104,33 @@ describe('authInterceptor', () => {
     configReq.flush({});
   });
 
+  it('debe adjuntar Authorization en rutas privadas aunque contengan "public" en otro segmento o query', () => {
+    tokenStore.setTokens({
+      accessToken: 'valid-jwt-token',
+      refreshToken: 'refresh-jwt-token',
+    });
+
+    http.get('https://api.jdinversiones.com/admin/public/settings').subscribe();
+    http.get('/api/products?redirect=/public/catalog').subscribe();
+    http.get('https://api.jdinversiones.com/config/public/edit').subscribe();
+    http.get('/auth/login-history').subscribe();
+
+    const adminReq = httpMock.expectOne('https://api.jdinversiones.com/admin/public/settings');
+    const queryReq = httpMock.expectOne('/api/products?redirect=/public/catalog');
+    const configEditReq = httpMock.expectOne('https://api.jdinversiones.com/config/public/edit');
+    const loginHistoryReq = httpMock.expectOne('/auth/login-history');
+
+    expect(adminReq.request.headers.get('Authorization')).toBe('Bearer valid-jwt-token');
+    expect(queryReq.request.headers.get('Authorization')).toBe('Bearer valid-jwt-token');
+    expect(configEditReq.request.headers.get('Authorization')).toBe('Bearer valid-jwt-token');
+    expect(loginHistoryReq.request.headers.get('Authorization')).toBe('Bearer valid-jwt-token');
+
+    adminReq.flush({});
+    queryReq.flush({});
+    configEditReq.flush({});
+    loginHistoryReq.flush({});
+  });
+
   it('no debe sobrescribir un header Authorization existente', () => {
     tokenStore.setTokens({
       accessToken: 'store-jwt-token',

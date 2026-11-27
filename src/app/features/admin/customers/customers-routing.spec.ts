@@ -89,7 +89,7 @@ describe('Customers Routing & RBAC Protection', () => {
       expect(authStateSpy.hasPermission).toHaveBeenCalledWith('CUSTOMER_VIEW');
       expect(snackBarSpy.open).toHaveBeenCalled();
       expect(result instanceof UrlTree).toBeTrue();
-      expect(router.serializeUrl(result as UrlTree)).toBe('/admin');
+      expect(router.serializeUrl(result as UrlTree)).toBe('/admin/sin-acceso');
     });
   });
 

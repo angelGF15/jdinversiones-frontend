@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -16,6 +16,7 @@ export interface CredentialsDialogData {
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule],
   templateUrl: './credentials-dialog.component.html',
   styleUrls: ['./credentials-dialog.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CredentialsDialogComponent {
   public readonly dialogRef = inject(MatDialogRef<CredentialsDialogComponent>);

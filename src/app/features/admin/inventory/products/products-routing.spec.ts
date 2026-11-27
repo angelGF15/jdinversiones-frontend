@@ -94,7 +94,7 @@ describe('Products Routing & RBAC Protection', () => {
         jasmine.any(Object)
       );
       expect(result instanceof UrlTree).toBeTrue();
-      expect(router.serializeUrl(result as UrlTree)).toBe('/admin');
+      expect(router.serializeUrl(result as UrlTree)).toBe('/admin/sin-acceso');
     });
   });
 

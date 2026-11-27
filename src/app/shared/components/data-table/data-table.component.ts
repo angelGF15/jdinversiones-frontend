@@ -20,7 +20,7 @@ import { DataTableColumnDirective } from './data-table-column.directive';
   styleUrls: ['./data-table.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DataTableComponent<Row = any> {
+export class DataTableComponent<Row extends object = Record<string, unknown>> {
   /** Lista de definiciones de columnas a renderizar. */
   @Input() columns: DataTableColumn<Row>[] = [];
 
@@ -31,7 +31,7 @@ export class DataTableComponent<Row = any> {
   @Input() loading = false;
 
   /** Función trackBy personalizada para optimización de rendimiento con @for. */
-  @Input() rowTrackBy?: (index: number, item: Row) => any;
+  @Input() rowTrackBy?: (index: number, item: Row) => unknown;
 
   /** Título para el estado sin registros. */
   @Input() emptyTitle = 'Sin resultados';
@@ -58,7 +58,7 @@ export class DataTableComponent<Row = any> {
   /**
    * Obtiene la plantilla asociada a una columna dada si fue proyectada por el consumidor.
    */
-  public getTemplate(name: string): TemplateRef<any> | null {
+  public getTemplate(name: string): TemplateRef<unknown> | null {
     if (!this.cellTemplates) return null;
     const match = this.cellTemplates.find((t) => t.name === name);
     return match ? match.templateRef : null;
@@ -67,9 +67,14 @@ export class DataTableComponent<Row = any> {
   /**
    * Extrae el valor de la celda de forma segura a partir de la clave especificada.
    */
-  public getCellValue(row: any, key: any): any {
-    if (!row || key === undefined || key === null) return '';
-    return row[key] ?? '';
+  public getCellValue(row: Row, key?: keyof Row | string): string | number | null | undefined {
+    if (!row || typeof row !== 'object' || key === undefined || key === null) return '';
+    const value = (row as Record<PropertyKey, unknown>)[key];
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'string' || typeof value === 'number') return value;
+    if (value instanceof Date) return value.toISOString();
+    if (typeof value === 'boolean') return value ? 'true' : '';
+    return String(value);
   }
 
   /**
@@ -96,8 +101,20 @@ export class DataTableComponent<Row = any> {
   /**
    * Función de tracking por defecto para filas.
    */
-  public defaultTrackBy(index: number, item: any): any {
+  public defaultTrackBy(index: number, item: Row): unknown {
     if (this.rowTrackBy) return this.rowTrackBy(index, item);
-    return item?.id ?? item?.userId ?? item?.code ?? index;
+    if (item && typeof item === 'object') {
+      const record = item as Record<string, unknown>;
+      if ('id' in item && record['id'] !== undefined && record['id'] !== null) {
+        return record['id'];
+      }
+      if ('userId' in item && record['userId'] !== undefined && record['userId'] !== null) {
+        return record['userId'];
+      }
+      if ('code' in item && record['code'] !== undefined && record['code'] !== null) {
+        return record['code'];
+      }
+    }
+    return index;
   }
 }
